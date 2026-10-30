@@ -32,9 +32,8 @@
 // Other directory common includes are not internally chained.
 // Each header includes only its required common headers.
 
-// memory         : define
 // /async         : define
-// /messages      : memory                         [interfaces/peer_dispatch.hpp]
+// /messages      : define                         [interfaces/peer_dispatch.hpp]
 // /config        : /messages
 // /broadcast     : /async /config
 // /interfaces    : /broadcast
