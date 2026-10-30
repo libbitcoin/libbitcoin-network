@@ -42,7 +42,7 @@ public:
     system::chain::transaction::cptr transaction_ptr;
 };
 
-typedef std_vector<compact_block_item> compact_block_items;
+typedef std::vector<compact_block_item> compact_block_items;
 
 } // namespace peer
 } // namespace messages

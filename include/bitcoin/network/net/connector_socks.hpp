@@ -105,7 +105,7 @@ private:
     finish_ptr finish_{};
 };
 
-typedef std_vector<connector_socks::ptr> socks_connectors;
+typedef std::vector<connector_socks::ptr> socks_connectors;
 typedef std::shared_ptr<socks_connectors> socks_connectors_ptr;
 
 } // namespace network

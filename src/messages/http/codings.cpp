@@ -289,7 +289,7 @@ static bool to_quality(size_t& out, const std::string_view& text) NOEXCEPT
 {
     constexpr size_t maximum = 1000;
     constexpr size_t maximum_digits = 3;
-    constexpr std_array<size_t, add1(maximum_digits)> scales
+    constexpr std::array<size_t, add1(maximum_digits)> scales
     {
         1000, 100, 10, 1
     };

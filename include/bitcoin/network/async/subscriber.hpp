@@ -60,7 +60,7 @@ public:
 private:
     // These are not thread safe.
     bool stopped_{ false };
-    std_vector<handler> queue_{};
+    std::vector<handler> queue_{};
 };
 
 } // namespace network
