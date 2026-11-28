@@ -514,7 +514,7 @@ void channel_http::handle_rejected(const code& ec,
     stop(ec ? ec : reason);
 }
 
-// private
+// protected
 void channel_http::unauthorized(const request& request) NOEXCEPT
 {
     BC_ASSERT(stranded());
