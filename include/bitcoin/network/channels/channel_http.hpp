@@ -144,6 +144,9 @@ protected:
     /// Dispatch request to subscribers by verb type.
     virtual void dispatch(const http::request_ptr& request) NOEXCEPT;
 
+    /// Refuse the request with an authentication challenge (closes channel).
+    void unauthorized(const http::request& request) NOEXCEPT;
+
     /// Handlers.
     virtual void handle_receive(const code& ec, size_t bytes,
         const http::request_ptr& request) NOEXCEPT;
@@ -156,7 +159,6 @@ private:
     code to_fault(const rpc::request& body) const NOEXCEPT;
     void reject(const code& ec, const http::request& request) NOEXCEPT;
     void refuse(const code& ec, const http::request& request) NOEXCEPT;
-    void unauthorized(const http::request& request) NOEXCEPT;
     void send_status(http::status result, const code& reason) NOEXCEPT;
     void handle_rejected(const code& ec, const code& reason) NOEXCEPT;
     uint16_t default_port() const NOEXCEPT;

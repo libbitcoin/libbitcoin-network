@@ -106,6 +106,12 @@ void channel_sv2::dispatch(const http::request_ptr& request) NOEXCEPT
     // The service is websocket or tcp, a request without upgrade is refused.
     if (!websocket() && !downgraded())
     {
+        if (!authorized())
+        {
+            unauthorized(*request);
+            return;
+        }
+
         http::response out{ http::status::upgrade_required, request->version() };
         out.keep_alive(false);
         out.prepare_payload();

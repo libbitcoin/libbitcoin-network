@@ -31,6 +31,18 @@ using namespace network::messages::sv2;
 static const network::settings sv2_settings{ test::network_settings() };
 static const channel_sv2::options_t sv2_options{ "test" };
 
+struct credentialed_sv2_options
+  : channel_sv2::options_t
+{
+    credentialed_sv2_options() NOEXCEPT
+      : channel_sv2::options_t("test")
+    {
+        credentials.emplace_back("test:42");
+    }
+};
+
+static const credentialed_sv2_options credentialed_sv2{};
+
 // setup_connection, setup_connection_success{ 2, 0 } and set_target frames.
 static data_chunk setup_frame() NOEXCEPT
 {
@@ -60,7 +72,8 @@ struct sv2_channel_fixture
 {
     DELETE_COPY_MOVE(sv2_channel_fixture);
 
-    sv2_channel_fixture() NOEXCEPT
+    sv2_channel_fixture(
+        const channel_sv2::options_t& options=sv2_options) NOEXCEPT
       : pool_(2), strand_(pool_.service().get_executor()), acceptor_(strand_),
         client_(client_service_), websocket_(client_)
     {
@@ -94,7 +107,7 @@ struct sv2_channel_fixture
         BC_REQUIRE_EQUAL(await(accepted), error::success);
 
         channel_ = std::make_shared<channel_sv2>(log_, server, 42,
-            sv2_settings, sv2_options);
+            sv2_settings, options);
 
         std::promise<code> started{};
         io::post(channel_->strand(), [&]() NOEXCEPT
@@ -266,6 +279,27 @@ BC_FIXTURE_TEST_CASE(channel_sv2__dispatch__request_without_upgrade__upgrade_req
     send_text("GET / HTTP/1.1\r\nHost: example.com\r\n\r\n");
     BC_REQUIRE(receive_status() == http::status::upgrade_required);
     BC_REQUIRE_EQUAL(await(stopped), error::channel_dropped);
+}
+
+struct credentialed_sv2_fixture
+  : sv2_channel_fixture
+{
+    credentialed_sv2_fixture() NOEXCEPT
+      : sv2_channel_fixture(credentialed_sv2)
+    {
+    }
+};
+
+BC_FIXTURE_TEST_CASE(channel_sv2__dispatch__unauthorized_request_without_upgrade__unauthorized, credentialed_sv2_fixture)
+{
+    send_text("GET / HTTP/1.1\r\nHost: example.com\r\n\r\n");
+    BC_REQUIRE(receive_status() == http::status::unauthorized);
+}
+
+BC_FIXTURE_TEST_CASE(channel_sv2__dispatch__authorized_request_without_upgrade__upgrade_required, credentialed_sv2_fixture)
+{
+    send_text("GET / HTTP/1.1\r\nHost: example.com\r\nAuthorization: Basic dGVzdDo0Mg==\r\n\r\n");
+    BC_REQUIRE(receive_status() == http::status::upgrade_required);
 }
 
 BC_AUTO_TEST_SUITE_END()
