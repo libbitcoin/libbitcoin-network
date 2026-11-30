@@ -556,14 +556,23 @@ void channel_http::reject(const code& ec, const request& request) NOEXCEPT
 
     const auto& value = request.body();
     const auto parse = error::is_parse_fault(ec);
-    if (!value.contains<rpc::request>() ||
-        (!parse && !error::is_request_fault(ec)))
+    const auto enveloped = !websocket() && !downgraded();
+    if (!value.contains<rpc::request>())
+    {
+        if (parse && enveloped)
+            send_status(status::bad_request, ec);
+        else
+            stop(ec);
+
+        return;
+    }
+
+    if (!parse && !error::is_request_fault(ec))
     {
         stop(ec);
         return;
     }
 
-    const auto enveloped = !websocket() && !downgraded();
     if (enveloped)
         set_authorized(request);
 
