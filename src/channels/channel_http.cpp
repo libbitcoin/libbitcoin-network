@@ -51,7 +51,7 @@ inline status to_status(const code& ec) NOEXCEPT
     if (ec == error::bad_method)
         return status::not_implemented;
 
-    if (ec == error::bad_content_encoding)
+    if (ec == error::bad_content_encoding || ec == error::unexpected_body)
         return status::unsupported_media_type;
 
     if (ec == error::bad_line_ending

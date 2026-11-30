@@ -89,6 +89,15 @@ static const std::string http_unknown_method_request
     "\r\n"
 };
 
+static const std::string http_untyped_body_request
+{
+    "POST / HTTP/1.1\r\n"
+    "Host: example.com\r\n"
+    "Content-Length: 4\r\n"
+    "\r\n"
+    "0200"
+};
+
 static const std::string http_conflicting_length_request
 {
     "POST / HTTP/1.1\r\n"
@@ -1597,6 +1606,16 @@ BC_FIXTURE_TEST_CASE(channel_http__resume__unknown_method__not_implemented_and_s
     BC_REQUIRE_EQUAL(response.result_int(), 501u);
     BC_REQUIRE(!response.keep_alive());
     BC_REQUIRE_EQUAL(http_await(stopped), error::bad_method);
+}
+
+BC_FIXTURE_TEST_CASE(channel_http__resume__untyped_body__unsupported_media_type_and_stopped, http_channel_fixture)
+{
+    start(http_ok);
+    send(http_untyped_body_request);
+    const auto response = receive();
+    BC_REQUIRE_EQUAL(response.result_int(), 415u);
+    BC_REQUIRE(!response.keep_alive());
+    BC_REQUIRE_EQUAL(http_await(stopped), error::unexpected_body);
 }
 
 BC_FIXTURE_TEST_CASE(channel_http__resume__authorized_get__permitted_methods, credentialed_channel_fixture)
