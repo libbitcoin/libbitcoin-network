@@ -537,7 +537,10 @@ BC_AUTO_TEST_CASE(channel_peer__set_peer_version__services__peer_services_and_up
     auto channel_ptr = std::make_shared<channel_peer>(log, socket_ptr, 42, set, options);
 
     constexpr auto services = service::node_network | service::node_witness;
-    const auto peer = system::to_shared(version{ .value = level::maximum_protocol, .services = services });
+    version peer_version{};
+    peer_version.value = level::maximum_protocol;
+    peer_version.services = services;
+    const auto peer = system::to_shared(std::move(peer_version));
     std::promise<std::string> states{};
     io::post(channel_ptr->strand(), [&]() NOEXCEPT
     {
