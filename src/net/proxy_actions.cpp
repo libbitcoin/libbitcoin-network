@@ -606,8 +606,9 @@ void proxy::do_http_request_read(const ref<http::request>& request,
     BC_ASSERT(stranded());
 
     parser_ = to_shared<socket::http_parser>();
-    parser_->get().body().rpc_post =
-        request.get().body().contains<rpc::request>();
+    auto& body = parser_->get().body();
+    body.rpc_post = request.get().body().contains<rpc::request>();
+    body.plain_json = request.get().body().plain_json;
 
     socket_->http_read_header(buffer.get(), parser_,
         std::bind(&proxy::handle_http_header,
