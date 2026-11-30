@@ -1084,8 +1084,9 @@ struct http_channel_fixture
     template <class Channel>
     http_channel_fixture(std::in_place_type_t<Channel>,
         const channel_http::options_t& options_=options) NOEXCEPT
-      : channel(std::make_shared<Channel>(log, server, 42, http_settings,
-            options_))
+      : http_loopback_fixture(),
+        channel(system::emplace_shared<Channel>(log, server, 42,
+            http_settings, options_))
     {
         const auto promise = stopped;
         channel->subscribe_stop([=](const code& ec) NOEXCEPT
