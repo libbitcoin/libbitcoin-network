@@ -52,6 +52,65 @@ BC_AUTO_TEST_CASE(http_body_reader__init__default_body_bogus__empty_reader)
     BC_REQUIRE(std::holds_alternative<empty_reader>(reader.reader_));
 }
 
+BC_AUTO_TEST_CASE(http_body_reader__init__default_body_no_content_type__detect_reader)
+{
+    request_header header{};
+    body::value_type value{};
+    accessor reader(header, value);
+    length_type length{ max_size_t };
+    code ec{};
+    reader.init(length, ec);
+    BC_REQUIRE(!ec);
+    BC_REQUIRE(std::holds_alternative<detect_reader>(reader.reader_));
+}
+
+BC_AUTO_TEST_CASE(http_body_reader__put__no_content_type_hex__string_text_plain)
+{
+    const std::string_view text{ "0200" };
+    request_header header{};
+    body::value_type value{};
+    accessor reader(header, value);
+    length_type length{ text.size() };
+    code ec{};
+    reader.init(length, ec);
+    reader.put({ text.data(), text.size() }, ec);
+    reader.finish(ec);
+    BC_REQUIRE(!ec);
+    BC_REQUIRE_EQUAL(header[http::field::content_type], "text/plain");
+    BC_REQUIRE(value.contains<string_value>());
+    BC_REQUIRE_EQUAL(value.get<string_value>(), text);
+}
+
+BC_AUTO_TEST_CASE(http_body_reader__put__no_content_type_json_array__json_application_json)
+{
+    const std::string_view text{ R"(["0200"])" };
+    request_header header{};
+    body::value_type value{};
+    accessor reader(header, value);
+    length_type length{ text.size() };
+    code ec{};
+    reader.init(length, ec);
+    reader.put({ text.data(), text.size() }, ec);
+    reader.finish(ec);
+    BC_REQUIRE(!ec);
+    BC_REQUIRE_EQUAL(header[http::field::content_type], "application/json");
+    BC_REQUIRE(value.contains<json_value>());
+    BC_REQUIRE(value.get<json_value>().model.is_array());
+}
+
+BC_AUTO_TEST_CASE(http_body_reader__finish__no_content_type_no_body__empty_value)
+{
+    request_header header{};
+    body::value_type value{};
+    accessor reader(header, value);
+    length_type length{ zero };
+    code ec{};
+    reader.init(length, ec);
+    reader.finish(ec);
+    BC_REQUIRE(!ec);
+    BC_REQUIRE(value.contains<empty_value>());
+}
+
 BC_AUTO_TEST_CASE(http_body_reader__init__string_body_bogus__string_reader)
 {
     request_header header{};

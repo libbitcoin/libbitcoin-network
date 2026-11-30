@@ -89,10 +89,11 @@ static const std::string http_unknown_method_request
     "\r\n"
 };
 
-static const std::string http_untyped_body_request
+static const std::string http_unknown_type_request
 {
     "POST / HTTP/1.1\r\n"
     "Host: example.com\r\n"
+    "Content-Type: bogus/type\r\n"
     "Content-Length: 4\r\n"
     "\r\n"
     "0200"
@@ -1608,10 +1609,10 @@ BC_FIXTURE_TEST_CASE(channel_http__resume__unknown_method__not_implemented_and_s
     BC_REQUIRE_EQUAL(http_await(stopped), error::bad_method);
 }
 
-BC_FIXTURE_TEST_CASE(channel_http__resume__untyped_body__unsupported_media_type_and_stopped, http_channel_fixture)
+BC_FIXTURE_TEST_CASE(channel_http__resume__unknown_content_type__unsupported_media_type_and_stopped, http_channel_fixture)
 {
     start(http_ok);
-    send(http_untyped_body_request);
+    send(http_unknown_type_request);
     const auto response = receive();
     BC_REQUIRE_EQUAL(response.result_int(), 415u);
     BC_REQUIRE(!response.keep_alive());

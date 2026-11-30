@@ -41,9 +41,14 @@ using string_reader = http::string_body::reader;
 using json_reader = http::json_body::reader;
 using peer_reader = messages::peer::body::reader;
 using sv2_reader = messages::sv2::body::reader;
+
+/// Defers reader selection of an untyped body to its first byte.
+struct detect_reader {};
+
 using body_reader = std::variant
 <
     std::monostate, //     1 byte
+    detect_reader,  //     1 byte
     empty_reader,   //     1 bytes
     data_reader,    //     8 bytes
     file_reader,    //     8 bytes
@@ -250,6 +255,11 @@ struct BCT_API body
                 {
                     value = rpc::request{};
                 }
+                else if (!header.count(http::field::content_type))
+                {
+                    reader_.emplace<detect_reader>();
+                    return;
+                }
                 else
                 {
                     switch (http::content_media_type(header))
@@ -328,6 +338,11 @@ struct BCT_API body
         value_type& value_;
         body_reader reader_;
         const bool streamed_;
+
+    private:
+        size_t detect(const buffer_type& buffer, code& ec) NOEXCEPT;
+
+        http::length_type length_{};
     };
 
     class BCT_API writer

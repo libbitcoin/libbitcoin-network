@@ -40,6 +40,11 @@ void body::reader::init(const length_type& length, code& ec) NOEXCEPT
         {
             ec = to_http_code(http_error_t::end_of_stream);
         },
+        [&](detect_reader&) NOEXCEPT
+        {
+            length_ = length;
+            ec.clear();
+        },
         [&](file_reader& read) NOEXCEPT
         {
             if (!value_.get<file_value>().is_open())
@@ -80,6 +85,10 @@ size_t body::reader::put(const buffer_type& buffer, code& ec) NOEXCEPT
             ec = to_http_code(http_error_t::end_of_stream);
             return size_t{};
         },
+        [&](detect_reader&) NOEXCEPT
+        {
+            return detect(buffer, ec);
+        },
         [&](auto& read) NOEXCEPT
         {
             try
@@ -104,6 +113,11 @@ void body::reader::finish(code& ec) NOEXCEPT
             // Called at parser finish (without a body) and must succeed.
             ec = {};
         },
+        [&](detect_reader&) NOEXCEPT
+        {
+            value_ = empty_value{};
+            ec.clear();
+        },
         [&](auto& read) NOEXCEPT
         {
             try
@@ -120,6 +134,33 @@ void body::reader::finish(code& ec) NOEXCEPT
     // A framed body is complete, so incomplete json cannot need more.
     if (!streamed_ && ec == http_error_t::need_more)
         ec = to_json_code(json_error_t::json_incomplete);
+}
+
+// An untyped body that opens an object or array is json, otherwise text.
+size_t body::reader::detect(const buffer_type& buffer, code& ec) NOEXCEPT
+{
+    if (is_zero(buffer.size()))
+    {
+        ec.clear();
+        return zero;
+    }
+
+    const auto first = *system::pointer_cast<const char>(buffer.data());
+    if ((first == '{') || (first == '['))
+    {
+        header_.set(field::content_type,
+            from_media_type(media_type::application_json));
+        value_ = json_value{};
+    }
+    else
+    {
+        header_.set(field::content_type,
+            from_media_type(media_type::text_plain));
+        value_ = string_value{};
+    }
+
+    init(length_, ec);
+    return ec ? zero : put(buffer, ec);
 }
 
 // http::body::writer
