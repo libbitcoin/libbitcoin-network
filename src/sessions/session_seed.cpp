@@ -102,7 +102,7 @@ void session_seed::start(result_handler&& handler) NOEXCEPT
 
     if (network_settings().outbound.seeds.empty())
     {
-        LOGN("Cannot seed because no seeds configured");
+        LOGN("Cannot seed because no seeds configured.");
         handler(error::seeding_unsuccessful);
         unsubscribe_close();
         return;
@@ -162,7 +162,7 @@ void session_seed::start_seed(const code&, const config::endpoint& seed,
     const connector::ptr& connector, const socket_handler& handler) NOEXCEPT
 {
     BC_ASSERT(stranded());
-    LOGN("Connecting to seed [" << seed << "]");
+    LOGS("Connecting to seed [" << seed << "].");
 
     // Guard restartable connector (shutdown delay).
     if (stopped())
@@ -182,7 +182,7 @@ void session_seed::handle_connect(const code& ec, const socket::ptr& socket,
     if (ec)
     {
         BC_ASSERT_MSG(!socket || socket->stopped(), "unexpected socket");
-        LOGN("Failed to connect seed address [" << seed << "] " << ec.message());
+        LOGS("Failed to connect seed address [" << seed << "] " << ec.message());
         racer->finish(address_count());
         return;
     }
@@ -236,7 +236,7 @@ void session_seed::handle_channel_start(const code& ec,
 
     if (ec)
     {
-        LOGN("Seed start [" << channel->endpoint() << "] " << ec.message());
+        LOGS("Seed start [" << channel->endpoint() << "] " << ec.message());
     }
 }
 
@@ -283,7 +283,7 @@ void session_seed::handle_channel_stop(const code& LOG_ONLY(ec),
     const channel::ptr& LOG_ONLY(channel), const race::ptr& racer) NOEXCEPT
 {
     BC_ASSERT(stranded());
-    LOGN("Seed stop [" << channel->endpoint() << "] " << ec.message());
+    LOGS("Seed stop [" << channel->endpoint() << "] " << ec.message());
     racer->finish(address_count());
 }
 

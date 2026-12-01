@@ -92,7 +92,7 @@ bool protocol_ping_60001::handle_receive_pong(const code& ec,
     // Both nonce incorrect and already received are protocol violations.
     if (message->nonce != nonce_)
     {
-        LOGR("Incorrect pong nonce from [" << opposite() << "]");
+        LOGR("Incorrect pong nonce from [" << opposite() << "].");
         stop(error::protocol_violation);
         return false;
     }
@@ -113,7 +113,7 @@ void protocol_ping_60001::handle_timer(const code& ec) NOEXCEPT
     // No error code on timeout, so check for nonce receipt.
     if (nonce_ != acknowledged)
     {
-        LOGR("Pong not received from [" << opposite() << "]");
+        LOGR("Pong not received from [" << opposite() << "].");
         stop(error::channel_timeout);
         return;
     }

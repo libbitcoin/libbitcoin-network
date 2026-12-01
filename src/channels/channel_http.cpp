@@ -125,7 +125,7 @@ void channel_http::handle_receive(const code& ec, size_t LOG_ONLY(bytes),
 
     if (stopped())
     {
-        LOGQ("Http read abort [" << endpoint() << "]");
+        LOGQ("Http read abort [" << endpoint() << "].");
         return;
     }
 
@@ -171,7 +171,7 @@ void channel_http::handle_receive(const code& ec, size_t LOG_ONLY(bytes),
         // Don't log common conditions.
         if (ec != error::end_of_stream && ec != error::operation_canceled)
         {
-            LOGF("Http read failure [" << endpoint() << "] "
+            LOGR("Http read failure [" << endpoint() << "] "
                 << ec.message());
         }
 
@@ -187,7 +187,7 @@ void channel_http::handle_receive(const code& ec, size_t LOG_ONLY(bytes),
         return;
     }
 
-    LOGV(log_message(*request, bytes));
+    LOGX(log_message(*request, bytes));
 
     // Websocket and downgraded requests are synthesized (no headers).
     if (!websocket() && !downgraded())
@@ -385,7 +385,7 @@ void channel_http::handle_send(const code& ec, size_t LOG_ONLY(bytes),
     if (ec) stop(ec);
 
     // Do not log websocket sends as it creates log subscription feedback loop.
-    if (!websocket()) { LOGV(replace_copy(message, "%1%", serialize(bytes))); }
+    if (!websocket()) { LOGX(replace_copy(message, "%1%", serialize(bytes))); }
 
     handler(ec);
 

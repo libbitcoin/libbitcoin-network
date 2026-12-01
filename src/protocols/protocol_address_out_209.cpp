@@ -103,7 +103,7 @@ bool protocol_address_out_209::handle_receive_get_address(const code& ec,
     // Limit get_address requests to one per session.
     if (sent_)
     {
-        LOGP("Ignoring duplicate address request from [" << opposite() << "]");
+        LOGP("Ignoring duplicate address request from [" << opposite() << "].");
         ////stop(error::protocol_violation);
         return true;
     }
@@ -129,7 +129,7 @@ void protocol_address_out_209::handle_fetch_address(const code& ec,
         return;
 
     LOGP("Sending (" << message->addresses.size() << ") addresses to "
-        "[" << opposite() << "]");
+        "[" << opposite() << "].");
 
     send_addresses(*message);
 }

@@ -648,7 +648,7 @@ void acceptor_sam::do_close(const code& LOG_ONLY(ec)) NOEXCEPT
     if (!session_ && !forward_)
         return;
 
-    LOGN("Closed sam session [" << sam_.self << "] " << ec.message());
+    LOGQ("Closed sam session [" << sam_.self << "] " << ec.message());
     do_teardown();
 }
 

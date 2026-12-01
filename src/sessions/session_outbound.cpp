@@ -312,11 +312,11 @@ void session_outbound::handle_connect(const code& ec,
             ec == error::service_suspended ||
             ec == error::socks_failure)
         {
-            LOGV("Failed to connect outbound address: " << ec.message());
+            LOGV("Failed to connect outbound address, " << ec.message());
         }
         else
         {
-            LOGS("Failed to connect outbound address: " << ec.message());
+            LOGS("Failed to connect outbound address, " << ec.message());
         }
 
         // Avoid tight loop with delay timer.

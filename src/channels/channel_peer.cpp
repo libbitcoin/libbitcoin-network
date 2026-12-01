@@ -302,7 +302,7 @@ void channel_peer::handle_receive(const code& ec, size_t size,
 
     if (stopped())
     {
-        LOGQ("Message read abort [" << endpoint() << "]");
+        LOGQ("Message read abort [" << endpoint() << "].");
         return;
     }
 
@@ -316,7 +316,7 @@ void channel_peer::handle_receive(const code& ec, size_t size,
     }
 
     LOGX("Recv " << in->head.command << " from [" << endpoint() << "] ("
-        << in->head.payload_size << " bytes)");
+        << in->head.payload_size << " bytes).");
 
     count(received_by_message_, in->head.index(), size);
     reading_ = false;
@@ -364,7 +364,7 @@ void channel_peer::handle_send(const code& ec, size_t size, size_t index,
         ec != error::connection_refused &&
         index < registry::size)
     {
-        LOGF("Send failure " << registry::commands().at(index) << " to ["
+        LOGR("Send failure " << registry::commands().at(index) << " to ["
             << endpoint() << "] (" << size << " bytes) " << ec.message());
     }
 
@@ -387,14 +387,14 @@ void channel_peer::log_fault(const code& LOG_ONLY(fault),
     {
         case error::invalid_heading:
         {
-            LOGR("Invalid heading from [" << endpoint() << "]");
+            LOGR("Invalid heading from [" << endpoint() << "].");
             break;
         }
         case error::invalid_magic:
         {
             if (in.head.magic == http_magic)
             {
-                LOGR("Http request from [" << endpoint() << "]");
+                LOGR("Http request from [" << endpoint() << "].");
             }
             else
             {
@@ -410,7 +410,7 @@ void channel_peer::log_fault(const code& LOG_ONLY(fault),
         {
             LOGR("Oversized payload indicated by " << name
                 << " heading from [" << endpoint() << "] ("
-                << in.head.payload_size << " bytes)");
+                << in.head.payload_size << " bytes).");
             break;
         }
         case error::invalid_checksum:
@@ -427,7 +427,7 @@ void channel_peer::log_fault(const code& LOG_ONLY(fault),
 
             LOGR("Invalid " << name << " payload from ["
                 << endpoint() << "] with bytes (" << encode_base16({ start, end })
-                << "...) ");
+                << "...).");
 
             break;
         }
@@ -437,7 +437,7 @@ void channel_peer::log_fault(const code& LOG_ONLY(fault),
             if (fault != error::peer_disconnect &&
                 fault != error::operation_canceled)
             {
-                LOGF("Message read failure [" << endpoint() << "] "
+                LOGR("Message read failure [" << endpoint() << "] "
                     << fault.message());
             }
 

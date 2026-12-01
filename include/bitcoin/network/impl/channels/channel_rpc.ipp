@@ -87,7 +87,7 @@ inline void CLASS::handle_receive(const code& ec, size_t bytes,
 
     if (stopped())
     {
-        LOGQ("Rpc read abort [" << endpoint() << "]");
+        LOGQ("Rpc read abort [" << endpoint() << "].");
         return;
     }
 
@@ -108,7 +108,7 @@ inline void CLASS::handle_receive(const code& ec, size_t bytes,
     identity_ = request->message.id;
     version_ = request->message.jsonrpc;
 
-    LOGA("Rpc request : (" << bytes << ") bytes [" << endpoint() << "] "
+    LOGX("Rpc request (" << bytes << ") bytes [" << endpoint() << "] "
         << request->message.method << "(...).");
 
     reading_ = false;
@@ -336,7 +336,8 @@ inline void CLASS::handle_send(const code& ec, size_t bytes,
     if (ec)
         stop(ec);
 
-    LOGA("Rpc " << method << " (" << bytes << ") bytes [" << endpoint() << "] ");
+    LOGX("Rpc " << method << " (" << bytes << ") bytes [" << endpoint()
+        << "].");
 
     // Typically a noop, but handshake may pause channel here.
     handler(ec);

@@ -107,7 +107,7 @@ void session_manual::connect(const config::endpoint& peer,
         return false;
     });
 
-    LOGN("Maintaining manual connection to [" << peer << "]");
+    LOGN("Maintaining manual connection to [" << peer << "].");
     start_connect(error::success, peer, connector, std::move(handler), key);
 }
 
