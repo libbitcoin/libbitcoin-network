@@ -117,10 +117,16 @@ public:
     void set_current(bool value) NOEXCEPT;
 
     /// Bytes sent to the peer of each registered message.
-    const counters& sent_by_message() const NOEXCEPT;
+    counters sent_by_message() const NOEXCEPT;
 
     /// Bytes received from the peer of each registered message.
-    const counters& received_by_message() const NOEXCEPT;
+    counters received_by_message() const NOEXCEPT;
+
+    /// Messages sent to the peer of each registered message.
+    counters messages_sent() const NOEXCEPT;
+
+    /// Messages received from the peer of each registered message.
+    counters messages_received() const NOEXCEPT;
 
     /// Round trip time of the last ping, zero if none completed.
     steady_clock::duration ping_time() const NOEXCEPT;
@@ -198,7 +204,11 @@ private:
             proxy::write(std::move(out), std::move(complete));
     }
 
-    static void count(counters& counts, size_t index, size_t bytes) NOEXCEPT;
+    using tally = std::array<std::atomic<uint64_t>,
+        messages::peer::registry::size>;
+    static counters to_counters(const tally& values) NOEXCEPT;
+    static void count(tally& bytes, tally& messages, size_t index,
+        size_t size) NOEXCEPT;
 
     void log_fault(const code& ec,
         const messages::peer::frame& in) const NOEXCEPT;
@@ -211,8 +221,6 @@ private:
     system::data_chunk payload_buffer_{};
     dispatcher dispatcher_{};
     size_t start_height_{};
-    counters sent_by_message_{};
-    counters received_by_message_{};
     steady_clock::time_point pinged_{};
     steady_clock::duration ping_{};
     steady_clock::duration minimum_ping_{};
@@ -224,8 +232,12 @@ private:
     bool reading_{};
     bool quiet_{};
 
-    // This is thread safe.
+    // These are thread safe.
     std::atomic<uint64_t> minimum_fee_{};
+    tally sent_by_message_{};
+    tally received_by_message_{};
+    tally messages_sent_{};
+    tally messages_received_{};
 };
 
 } // namespace network

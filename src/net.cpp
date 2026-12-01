@@ -660,6 +660,10 @@ void net::do_fetch_totals(const totals_handler& handler) NOEXCEPT
         peer_sent_.load(),
         peer_received_.load(),
         actives_,
+        bytes_sent_by_message_,
+        bytes_received_by_message_,
+        messages_sent_by_message_,
+        messages_received_by_message_
     });
 }
 
@@ -885,6 +889,22 @@ void net::uncount_channel(const channel_peer& channel) NOEXCEPT
     peer_sent_ = ceilinged_add(peer_sent_.load(), channel.sent());
     peer_received_ = ceilinged_add(peer_received_.load(), channel.received());
     std::erase(actives_, channel.identifier());
+
+    const auto bytes_sent = channel.sent_by_message();
+    const auto bytes_received = channel.received_by_message();
+    const auto messages_sent = channel.messages_sent();
+    const auto messages_received = channel.messages_received();
+    for (size_t index{}; index < bytes_sent.size(); ++index)
+    {
+        auto& sent = bytes_sent_by_message_.at(index);
+        auto& received = bytes_received_by_message_.at(index);
+        auto& sends = messages_sent_by_message_.at(index);
+        auto& receipts = messages_received_by_message_.at(index);
+        sent = ceilinged_add(sent, bytes_sent.at(index));
+        received = ceilinged_add(received, bytes_received.at(index));
+        sends = ceilinged_add(sends, messages_sent.at(index));
+        receipts = ceilinged_add(receipts, messages_received.at(index));
+    }
 
     if (channel.inbound() && is_zero(inbound_channel_count_.load()))
     {

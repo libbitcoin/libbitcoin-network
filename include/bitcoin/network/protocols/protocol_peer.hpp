@@ -99,10 +99,16 @@ protected:
     virtual messages::peer::address selfs() const NOEXCEPT;
 
     /// Bytes sent to the peer of each registered message.
-    virtual const counters& sent_by_message() const NOEXCEPT;
+    virtual counters sent_by_message() const NOEXCEPT;
 
     /// Bytes received from the peer of each registered message.
-    virtual const counters& received_by_message() const NOEXCEPT;
+    virtual counters received_by_message() const NOEXCEPT;
+
+    /// Messages sent to the peer of each registered message.
+    virtual counters messages_sent() const NOEXCEPT;
+
+    /// Messages received from the peer of each registered message.
+    virtual counters messages_received() const NOEXCEPT;
 
     /// Round trip time of the last ping, zero if none completed.
     virtual steady_clock::duration ping_time() const NOEXCEPT;

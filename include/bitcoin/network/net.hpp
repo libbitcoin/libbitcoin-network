@@ -59,12 +59,18 @@ public:
     /// Identifiers of active peer channels.
     typedef std::vector<uint64_t> channel_ids;
 
-    /// Byte totals of closed peer channels, with the active identifiers.
+    /// Totals of closed peer channels, with the active identifiers.
     struct totals
     {
+        using counters = messages::peer::registry::counters_t;
+
         uint64_t sent{};
         uint64_t received{};
         channel_ids actives{};
+        counters bytes_sent_by_message{};
+        counters bytes_received_by_message{};
+        counters messages_sent_by_message{};
+        counters messages_received_by_message{};
     };
 
     typedef std::function<void(const code&, const totals&)> totals_handler;
@@ -438,6 +444,10 @@ private:
     hosts hosts_;
     object_key keys_{};
     channel_ids actives_{};
+    totals::counters bytes_sent_by_message_{};
+    totals::counters bytes_received_by_message_{};
+    totals::counters messages_sent_by_message_{};
+    totals::counters messages_received_by_message_{};
     broadcaster broadcaster_{};
     stop_subscriber stop_subscriber_{};
     stop_subscriber service_subscriber_{};
