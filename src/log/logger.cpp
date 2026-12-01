@@ -266,20 +266,6 @@ void logger::subscribe_events(const interest::ptr& value,
             this, weak, std::move(handler)));
 }
 
-// The interest is held by the handler, so is released with the subscription.
-void logger::subscribe_events(event_notifier&& handler) const NOEXCEPT
-{
-    const auto all = system::emplace_shared<interest>(*this, max_uint64,
-        topic::events);
-
-    subscribe_events(all,
-        [all, notify = std::move(handler)](const code& ec, uint8_t event_,
-            uint64_t value, const time& point) NOEXCEPT
-        {
-            return notify(ec, event_, value, point);
-        });
-}
-
 // private
 bool logger::subscribed(uint8_t event_) const NOEXCEPT
 {

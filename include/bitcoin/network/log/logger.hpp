@@ -163,12 +163,10 @@ public:
     /// If stopped, handler invoked with error::subscriber_stopped/defaults and
     /// dropped. Otherwise held until stop/drop. False if failed.
     /// Messages and events filtered by interest, which is released on drop.
-    /// Events subscription without an interest holds interest in all events.
     void subscribe_messages(const interest::ptr& value,
         message_notifier&& handler) const NOEXCEPT;
     void subscribe_events(const interest::ptr& value,
         event_notifier&& handler) const NOEXCEPT;
-    void subscribe_events(event_notifier&& handler) const NOEXCEPT;
 
     /// Stop subscribers/pool with final message/empty posted to subscribers.
     void stop(const code& ec, const std::string& message, uint8_t level) NOEXCEPT;

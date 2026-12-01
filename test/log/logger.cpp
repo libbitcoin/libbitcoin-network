@@ -310,28 +310,14 @@ BC_AUTO_TEST_CASE(logger__subscribe_events__two_interests__each_filtered)
     BC_REQUIRE_EQUAL(second.get_future().get(), 7u);
 }
 
-BC_AUTO_TEST_CASE(logger__subscribe_events__stopped__service_stopped)
-{
-    logger log{};
-    log.stop();
-
-    code result{};
-    log.subscribe_events([&](const code& ec, uint8_t, uint64_t, const auto&) NOEXCEPT
-    {
-        result = ec;
-        return false;
-    });
-
-    BC_REQUIRE_EQUAL(result, error::service_stopped);
-}
-
 BC_AUTO_TEST_CASE(logger__fire__subscribed__notified_then_stopped)
 {
     std::vector<std::tuple<code, uint8_t, uint64_t>> events{};
 
     {
         logger log{};
-        log.subscribe_events([&](const code& ec, uint8_t event_, uint64_t value, const auto&) NOEXCEPT
+        const auto interest = system::emplace_shared<logger::interest>(log, max_uint64, logger::topic::events);
+        log.subscribe_events(interest, [&, held = interest](const code& ec, uint8_t event_, uint64_t value, const auto&) NOEXCEPT
         {
             events.emplace_back(ec, event_, value);
             return true;
