@@ -155,6 +155,9 @@ protected:
     /// Channel is stopped or code set.
     virtual bool stopped(const code& ec=error::success) const NOEXCEPT;
 
+    /// Channel is stopped or the timer canceled, stopping on any other code.
+    virtual bool canceled(const code& ec) NOEXCEPT;
+
     /// Stop the channel.
     virtual void stop(const code& ec) NOEXCEPT;
 

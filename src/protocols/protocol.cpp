@@ -68,11 +68,25 @@ bool protocol::started() const NOEXCEPT
 
 // Utility to test for failure code or stopped.
 // Any failure code from send or receive handler implies channel::proxy stop. So
-// use this to test entry into those handlers. Other handlers, such as timers,
-// should use stopped() and independently evaluate code.
+// use this to test entry into those handlers. Timer handlers use canceled().
 bool protocol::stopped(const code& ec) const NOEXCEPT
 {
     return channel_->stopped() || ec;
+}
+
+// Utility for timer handlers, as a timer may be canceled while not stopped.
+bool protocol::canceled(const code& ec) NOEXCEPT
+{
+    if (stopped() || ec == error::operation_canceled)
+        return true;
+
+    if (ec)
+    {
+        stop(ec);
+        return true;
+    }
+
+    return false;
 }
 
 // Called from stop subscription instead of stop (which would be a cycle).

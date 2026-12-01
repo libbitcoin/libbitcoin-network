@@ -107,16 +107,8 @@ void protocol_ping_60001::handle_timer(const code& ec) NOEXCEPT
 {
     BC_ASSERT_MSG(stranded(), "protocol_ping_60001");
 
-    if (stopped())
+    if (canceled(ec))
         return;
-
-    // error::operation_canceled implies stopped, so this is something else.
-    if (ec)
-    {
-        // TODO: log code.
-        stop(ec);
-        return;
-    }
 
     // No error code on timeout, so check for nonce receipt.
     if (nonce_ != acknowledged)
