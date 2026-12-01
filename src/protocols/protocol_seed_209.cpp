@@ -164,7 +164,7 @@ bool protocol_seed_209::handle_receive_address(const code& ec,
     const auto start_size = message->addresses.size();
     if (is_one(start_size) && (message->addresses.front() == outbound()))
     {
-        ////LOGP("Dropping redundant address from seed [" << endpoint() << "]");
+        ////LOGP("Dropping redundant address from seed [" << endpoint() << "].");
         return true;
     }
 
@@ -192,7 +192,7 @@ void protocol_seed_209::handle_save_addresses(const code& ec,
     if (ec && !emptied)
         stop(ec);
 
-    LOGN("Accepted (" << start_size << ">" << end_size << ">" << accepted
+    LOGP("Accepted (" << start_size << ">" << end_size << ">" << accepted
         << ") addresses from seed [" << opposite() << "].");
 
     // Multiple address messages are allowed, but do not delay session.

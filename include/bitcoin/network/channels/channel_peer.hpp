@@ -186,7 +186,7 @@ private:
         out.size = message.size(out.version);
 
         LOGX("Send " << Message::command << " to [" << endpoint() << "] ("
-            << out.size << " bytes)");
+            << out.size << " bytes).");
 
         auto complete = std::bind(&channel_peer::handle_send,
             shared_from_base<channel_peer>(), _1, _2, index,

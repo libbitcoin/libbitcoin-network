@@ -89,7 +89,7 @@ void channel_sv2::handle_receive(const code& ec, size_t bytes,
         body.contains<http::sv2_value>())
     {
         const auto& fault = body.get<http::sv2_value>().fault;
-        LOGF("Stratum read failure [" << endpoint() << "] "
+        LOGR("Stratum read failure [" << endpoint() << "] "
             << (fault ? fault : ec).message());
 
         stop(fault ? fault : ec);
@@ -160,7 +160,7 @@ void channel_sv2::dispatch(const http::request_ptr& request) NOEXCEPT
     }
 
     LOGX("Recv " << registry::commands().at(index) << " from ["
-        << endpoint() << "] (" << in.head.message_length << " bytes)");
+        << endpoint() << "] (" << in.head.message_length << " bytes).");
 
     open_gate();
 

@@ -174,7 +174,7 @@ void protocol_http::send_internal_server_error(const code& reason,
     const request& request) NOEXCEPT
 {
     BC_ASSERT(stranded());
-    LOGA("Internal server error ["
+    LOGF("Internal server error ["
         << (request.target().empty() ? "default" : request.target()) << "] "
         << reason.message());
 

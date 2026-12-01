@@ -373,10 +373,12 @@ void socket::do_ws_event(ws::opcode kind, const data_chunk& data) NOEXCEPT
     switch (kind)
     {
         case ws::opcode::ping:
-            LOGX("WS ping [" << endpoint() << "] size: " << data.size());
+            LOGX("Websocket ping [" << endpoint() << "] (" << data.size()
+                << " bytes).");
             break;
         case ws::opcode::pong:
-            LOGX("WS pong [" << endpoint() << "] size: " << data.size());
+            LOGX("Websocket pong [" << endpoint() << "] (" << data.size()
+                << " bytes).");
             break;
         case ws::opcode::close:
         {
@@ -384,7 +386,7 @@ void socket::do_ws_event(ws::opcode kind, const data_chunk& data) NOEXCEPT
             std::string reason{};
             code ignore{};
             ws::parse_close(value, reason, data, ignore);
-            LOGX("WS close [" << endpoint() << "] " << value << " "
+            LOGX("Websocket close [" << endpoint() << "] " << value << " "
                 << reason);
             break;
         }

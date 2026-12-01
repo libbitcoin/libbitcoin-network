@@ -293,7 +293,7 @@ void channel::handle_expiration(const code& ec) NOEXCEPT
 
     if (ec)
     {
-        LOGF("Lifetime timer fail [" << endpoint() << "] " << ec.message());
+        LOGF("Lifetime timer fault [" << endpoint() << "] " << ec.message());
         stop(ec);
         return;
     }
@@ -332,7 +332,7 @@ void channel::handle_inactivity(const code& ec) NOEXCEPT
 
     if (ec)
     {
-        LOGF("Inactivity timer fail [" << endpoint() << "] " << ec.message());
+        LOGF("Inactivity timer fault [" << endpoint() << "] " << ec.message());
         stop(ec);
         return;
     }

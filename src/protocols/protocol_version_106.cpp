@@ -319,12 +319,12 @@ bool protocol_version_106::handle_receive_version(const code& ec,
 
     LOG_ONLY(const auto prefix = (inbound_ ? "Inbound" : "Outbound");)
     LOG_ONLY(const auto security = (encrypted() ? "private" : "-clear-");)
-    LOGN(prefix << " " << security << " [" << opposite() << "] version ("
+    LOGP(prefix << " " << security << " [" << opposite() << "] version ("
         << message->value << ") " << user_agent);
 
     if (to_bool(bit_and(message->services, invalid_services_)))
     {
-        LOGR("Unsupported services (" << message->services << ") by ["
+        LOGP("Unsupported services (" << message->services << ") by ["
             << opposite() << "] showing (" << outbound().services() << ") "
             << user_agent);
 
@@ -335,7 +335,7 @@ bool protocol_version_106::handle_receive_version(const code& ec,
     // Advertised services on many incoming connections are set to zero.
     if (bit_and(message->services, required_services_) != required_services_)
     {
-        LOGR("Insufficient services (" << message->services << ") by ["
+        LOGP("Insufficient services (" << message->services << ") by ["
             << opposite() << "] showing (" << outbound().services() << ") "
             << user_agent);
 

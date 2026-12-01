@@ -58,12 +58,12 @@ bool proxy::charge(pending& write_) NOEXCEPT
         // zeromq messages are sequenced, so drops are acceptable.
         if (socket_->zeromq())
         {
-            LOGS("Dropped message on congested channel [" << endpoint() << "]");
+            LOGS("Dropped message on congested channel [" << endpoint() << "].");
             write_.handler(error::message_dropped, zero);
             return false;
         }
 
-        LOGS("Stopping congested channel [" << endpoint() << "]");
+        LOGS("Stopping congested channel [" << endpoint() << "].");
         stop(error::channel_backlog);
         return false;
     }
@@ -80,7 +80,7 @@ void proxy::do_write(pending& write_, bool notification) NOEXCEPT
     if (stopped())
     {
         // Does not queue new work or invoke handler after stop.
-        LOGQ("Payload write abort [" << endpoint() << "]");
+        LOGQ("Payload write abort [" << endpoint() << "].");
         return;
     }
 

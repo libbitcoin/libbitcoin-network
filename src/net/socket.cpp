@@ -717,7 +717,7 @@ void socket::handle_async(const code& ec, size_t size,
 void socket::logx(const std::string& context,
     const code& ec) const NOEXCEPT
 {
-    LOGX("Socket " << context << " error (" << ec.value() << ") "
+    LOGF("Socket " << context << " error (" << ec.value() << ") "
         << ec.category().name() << " : " << ec.message());
 }
 

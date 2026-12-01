@@ -335,37 +335,37 @@ inline void hosts::push(const std::string& line) NOEXCEPT
 
         if (!messages::peer::is_specified(item))
         {
-            LOGF("Address unspecified upon load [" << line << "].");
+            LOGP("Address unspecified upon load [" << line << "].");
         }
         else if (!settings_.gossiped(item))
         {
             // Addresses of ungossiped networks are purged upon load.
-            ////LOGF("Address disabled upon load [" << line << "].");
+            ////LOGP("Address disabled upon load [" << line << "].");
         }
         else if (insufficient(item))
         {
-            LOGF("Address insufficient upon load [" << line << "].");
+            LOGP("Address insufficient upon load [" << line << "].");
         }
         else if (settings_.unsupported(item))
         {
-            LOGF("Address unsupported upon load [" << line << "].");
+            LOGP("Address unsupported upon load [" << line << "].");
         }
         else if (settings_.manual.peered(item))
         {
-            LOGF("Address peered upon load [" << line << "].");
+            LOGP("Address peered upon load [" << line << "].");
         }
         else if (settings_.blacklisted(item))
         {
-            LOGV("Address blacklisted upon load [" << line << "].");
+            LOGP("Address blacklisted upon load [" << line << "].");
         }
         else if (!settings_.whitelisted(item))
         {
-            LOGV("Address not whitelisted upon load [" << line << "].");
+            LOGP("Address not whitelisted upon load [" << line << "].");
         }
         else
         {
             push(item);
-            ////LOGF("Address excluded upon load [" << line << "].");
+            ////LOGP("Address excluded upon load [" << line << "].");
         }
     }
     catch (std::exception&)
