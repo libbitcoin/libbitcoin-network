@@ -99,15 +99,8 @@ void protocol_seed_209::handle_timer(const code& ec) NOEXCEPT
 {
     BC_ASSERT_MSG(stranded(), "protocol_seed_209");
 
-    if (stopped())
+    if (canceled(ec))
         return;
-
-    // error::operation_canceled is set when timer stopped (caught above).
-    if (ec)
-    {
-        stop(ec);
-        return;
-    }
 
     stop(error::channel_timeout);
 }
