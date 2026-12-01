@@ -22,6 +22,7 @@
 #include <bitcoin/network/log/capture.hpp>
 #include <bitcoin/network/log/levels.hpp>
 #include <bitcoin/network/log/logger.hpp>
+#include <bitcoin/network/log/reasons.hpp>
 #include <bitcoin/network/log/reporter.hpp>
 #include <bitcoin/network/log/timer.hpp>
 #include <bitcoin/network/log/tracker.hpp>

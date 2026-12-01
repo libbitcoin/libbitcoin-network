@@ -25,6 +25,7 @@
 #include <bitcoin/network/async/async.hpp>
 #include <bitcoin/network/define.hpp>
 #include <bitcoin/network/log/levels.hpp>
+#include <bitcoin/network/log/reasons.hpp>
 
 namespace libbitcoin {
 namespace network {
@@ -152,6 +153,12 @@ public:
     /// Not dispatched unless an event interest holds the event.
     void fire(uint8_t event_, uint64_t value=zero) const NOEXCEPT;
 
+    /// Fire event with the closure reason of the code as its value.
+    void fire(uint8_t event_, const code& ec) const NOEXCEPT;
+
+    /// Map closure codes of categories above network (otherwise other).
+    void set_reasons(reasons::mapper value) const NOEXCEPT;
+
     /// Fire event with value as duration start to now, in specified unints.
     template <typename Time = milliseconds>
     inline void span(uint8_t event_, const time& start) const NOEXCEPT
@@ -203,6 +210,7 @@ private:
     std::atomic_bool stopped_{ false };
     mutable std::array<std::atomic<size_t>, bits<uint64_t>> interest_{};
     mutable std::array<std::atomic<size_t>, bits<uint64_t>> events_{};
+    mutable std::atomic<reasons::mapper> reasons_{};
     BC_PUSH_WARNING(NO_THROW_IN_NOEXCEPT)
     mutable io::strand strand_{ pool_.service().get_executor() };
     BC_POP_WARNING()

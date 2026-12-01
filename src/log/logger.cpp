@@ -266,6 +266,22 @@ void logger::subscribe_events(const interest::ptr& value,
             this, weak, std::move(handler)));
 }
 
+// Network and consensus codes are mapped by network, others by the mapper.
+void logger::fire(uint8_t event_, const code& ec) const NOEXCEPT
+{
+    auto value = reasons::to_reason(ec);
+    const auto mapper = reasons_.load();
+    if (value == reasons::other && !is_null(mapper))
+        value = mapper(ec);
+
+    fire(event_, value);
+}
+
+void logger::set_reasons(reasons::mapper value) const NOEXCEPT
+{
+    reasons_.store(value);
+}
+
 // private
 bool logger::subscribed(uint8_t event_) const NOEXCEPT
 {

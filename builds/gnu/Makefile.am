@@ -77,6 +77,7 @@ src_libbitcoin_network_la_SOURCES = \
     ${srcdir}/../../src/io/steady_timer.cpp \
     ${srcdir}/../../src/log/capture.cpp \
     ${srcdir}/../../src/log/logger.cpp \
+    ${srcdir}/../../src/log/reasons.cpp \
     ${srcdir}/../../src/log/reporter.cpp \
     ${srcdir}/../../src/messages/http_body.cpp \
     ${srcdir}/../../src/messages/http/codings.cpp \
@@ -440,6 +441,7 @@ include_bitcoin_network_log_HEADERS = \
     ${srcdir}/../../include/bitcoin/network/log/levels.hpp \
     ${srcdir}/../../include/bitcoin/network/log/log.hpp \
     ${srcdir}/../../include/bitcoin/network/log/logger.hpp \
+    ${srcdir}/../../include/bitcoin/network/log/reasons.hpp \
     ${srcdir}/../../include/bitcoin/network/log/reporter.hpp \
     ${srcdir}/../../include/bitcoin/network/log/timer.hpp \
     ${srcdir}/../../include/bitcoin/network/log/tracker.hpp
@@ -794,6 +796,7 @@ test_libbitcoin_network_test_SOURCES = \
     ${srcdir}/../../test/io/context.cpp \
     ${srcdir}/../../test/io/socket.cpp \
     ${srcdir}/../../test/log/logger.cpp \
+    ${srcdir}/../../test/log/reasons.cpp \
     ${srcdir}/../../test/log/timer.cpp \
     ${srcdir}/../../test/log/tracker.cpp \
     ${srcdir}/../../test/messages/http_body_reader.cpp \

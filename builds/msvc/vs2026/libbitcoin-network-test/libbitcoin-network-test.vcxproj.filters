@@ -192,6 +192,9 @@
     <ClCompile Include="..\..\..\..\test\log\logger.cpp">
       <Filter>src\log</Filter>
     </ClCompile>
+    <ClCompile Include="..\..\..\..\test\log\reasons.cpp">
+      <Filter>src\log</Filter>
+    </ClCompile>
     <ClCompile Include="..\..\..\..\test\log\timer.cpp">
       <Filter>src\log</Filter>
     </ClCompile>

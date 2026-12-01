@@ -310,6 +310,52 @@ BC_AUTO_TEST_CASE(logger__subscribe_events__two_interests__each_filtered)
     BC_REQUIRE_EQUAL(second.get_future().get(), 7u);
 }
 
+static reasons::reason to_store_reason(const code&) NOEXCEPT
+{
+    return reasons::store;
+}
+
+static std::future<uint64_t> fired_reason(const logger& log)
+{
+    const auto promise = system::emplace_shared<std::promise<uint64_t>>();
+    const auto interest = system::emplace_shared<logger::interest>(log,
+        system::bit_right<uint64_t>(7), logger::topic::events);
+    log.subscribe_events(interest, [promise, held = interest](const code&,
+        uint8_t, uint64_t value, const auto&) NOEXCEPT
+    {
+        promise->set_value(value);
+        return false;
+    });
+
+    return promise->get_future();
+}
+
+BC_AUTO_TEST_CASE(logger__fire_code__network_code__network_reason)
+{
+    const logger log{};
+    log.set_reasons(&to_store_reason);
+    auto value = fired_reason(log);
+    log.fire(7, code{ error::channel_timeout });
+    BC_REQUIRE_EQUAL(value.get(), reasons::timeout);
+}
+
+BC_AUTO_TEST_CASE(logger__fire_code__unmapped_category_without_mapper__other)
+{
+    const logger log{};
+    auto value = fired_reason(log);
+    log.fire(7, code{ system::error::not_found });
+    BC_REQUIRE_EQUAL(value.get(), reasons::other);
+}
+
+BC_AUTO_TEST_CASE(logger__fire_code__unmapped_category_with_mapper__mapped)
+{
+    const logger log{};
+    log.set_reasons(&to_store_reason);
+    auto value = fired_reason(log);
+    log.fire(7, code{ system::error::not_found });
+    BC_REQUIRE_EQUAL(value.get(), reasons::store);
+}
+
 BC_AUTO_TEST_CASE(logger__fire__subscribed__notified_then_stopped)
 {
     std::vector<std::tuple<code, uint8_t, uint64_t>> events{};
