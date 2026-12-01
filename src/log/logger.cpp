@@ -141,17 +141,19 @@ void logger::subscribe_messages(const interest::ptr& value,
 }
 
 // private
-void logger::update_interest(uint64_t from, uint64_t to) const NOEXCEPT
+void logger::update_interest(topic subject, uint64_t from,
+    uint64_t to) const NOEXCEPT
 {
-    for (size_t level{}; level < interest_.size(); ++level)
+    auto& counts = (subject == topic::events) ? events_ : interest_;
+    for (size_t level{}; level < counts.size(); ++level)
     {
         const auto was = system::get_right(from, level);
         const auto is = system::get_right(to, level);
 
         if (is && !was)
-            ++interest_.at(level);
+            ++counts.at(level);
         else if (was && !is)
-            --interest_.at(level);
+            --counts.at(level);
     }
 }
 
@@ -182,10 +184,11 @@ void logger::do_subscribe_messages(const std::weak_ptr<interest>& weak,
 // interest
 // ----------------------------------------------------------------------------
 
-logger::interest::interest(const logger& log, uint64_t mask) NOEXCEPT
-  : log_(log), mask_(mask)
+logger::interest::interest(const logger& log, uint64_t mask,
+    topic subject) NOEXCEPT
+  : log_(log), subject_(subject), mask_(mask)
 {
-    log_.update_interest(zero, mask);
+    log_.update_interest(subject_, zero, mask);
 }
 
 logger::interest::~interest() NOEXCEPT
@@ -196,27 +199,27 @@ logger::interest::~interest() NOEXCEPT
 uint64_t logger::interest::set(uint64_t mask) NOEXCEPT
 {
     const auto previous = mask_.exchange(mask);
-    log_.update_interest(previous, mask);
+    log_.update_interest(subject_, previous, mask);
     return previous;
 }
 
 void logger::interest::enable(uint64_t mask) NOEXCEPT
 {
     const auto previous = mask_.fetch_or(mask);
-    log_.update_interest(previous, system::bit_or(previous, mask));
+    log_.update_interest(subject_, previous, system::bit_or(previous, mask));
 }
 
 void logger::interest::disable(uint64_t mask) NOEXCEPT
 {
     const auto keep = system::bit_not(mask);
     const auto previous = mask_.fetch_and(keep);
-    log_.update_interest(previous, system::bit_and(previous, keep));
+    log_.update_interest(subject_, previous, system::bit_and(previous, keep));
 }
 
 uint64_t logger::interest::toggle(uint64_t mask) NOEXCEPT
 {
     const auto previous = mask_.fetch_xor(mask);
-    log_.update_interest(previous, system::bit_xor(previous, mask));
+    log_.update_interest(subject_, previous, system::bit_xor(previous, mask));
     return previous;
 }
 
@@ -228,8 +231,12 @@ bool logger::interest::contains(uint8_t level) const NOEXCEPT
 // events
 // ----------------------------------------------------------------------------
 
+// An uninteresting event is not posted, so cannot backlog the strand.
 void logger::fire(uint8_t event_, uint64_t value) const NOEXCEPT
 {
+    if (!subscribed(event_))
+        return;
+
     io::post(strand_,
         std::bind(&logger::do_notify_event,
             this, event_, value, fine_clock::now()));
@@ -243,24 +250,64 @@ void logger::do_notify_event(uint8_t event_, uint64_t value,
     event_subscriber_.notify(error::success, event_, value, point);
 }
 
-void logger::subscribe_events(event_notifier&& handler) const NOEXCEPT
+void logger::subscribe_events(const interest::ptr& value,
+    event_notifier&& handler) const NOEXCEPT
 {
     if (stopped())
     {
+        value->set(zero);
         handler(error::service_stopped, {}, {}, {});
         return;
     }
 
+    const std::weak_ptr<interest> weak{ value };
     io::post(strand_,
         std::bind(&logger::do_subscribe_events,
-            this, std::move(handler)));
+            this, weak, std::move(handler)));
+}
+
+// The interest is held by the handler, so is released with the subscription.
+void logger::subscribe_events(event_notifier&& handler) const NOEXCEPT
+{
+    const auto all = system::emplace_shared<interest>(*this, max_uint64,
+        topic::events);
+
+    subscribe_events(all,
+        [all, notify = std::move(handler)](const code& ec, uint8_t event_,
+            uint64_t value, const time& point) NOEXCEPT
+        {
+            return notify(ec, event_, value, point);
+        });
 }
 
 // private
-void logger::do_subscribe_events(const event_notifier& handler) const NOEXCEPT
+bool logger::subscribed(uint8_t event_) const NOEXCEPT
+{
+    return event_ < events_.size() && !is_zero(events_.at(event_).load());
+}
+
+// private
+void logger::do_subscribe_events(const std::weak_ptr<interest>& weak,
+    const event_notifier& handler) const NOEXCEPT
 {
     BC_ASSERT(stranded());
-    event_subscriber_.subscribe(move_copy(handler));
+    event_subscriber_.subscribe(
+        [weak, notify = handler](const code& ec, uint8_t event_,
+            uint64_t value, const time& point) NOEXCEPT
+        {
+            const auto held = weak.lock();
+            if (!held)
+                return false;
+
+            if (!ec && !held->contains(event_))
+                return true;
+
+            if (notify(ec, event_, value, point) && !ec)
+                return true;
+
+            held->set(zero);
+            return false;
+        });
 }
 
 BC_POP_WARNING()

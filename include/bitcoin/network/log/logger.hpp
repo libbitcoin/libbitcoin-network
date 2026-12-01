@@ -85,7 +85,14 @@ public:
         std::ostringstream stream_{};
     };
 
-    /// Thread safe message interest of a subscription (bit = level).
+    /// The subject of an interest, message levels or events.
+    enum class topic
+    {
+        messages,
+        events
+    };
+
+    /// Thread safe interest of a subscription (bit = level or event).
     class BCT_API interest final
     {
     public:
@@ -93,8 +100,9 @@ public:
 
         DELETE_COPY_MOVE(interest);
 
-        /// Hold interest in the levels of the mask.
-        interest(const logger& log, uint64_t mask=zero) NOEXCEPT;
+        /// Hold interest in the levels (or events) of the mask.
+        interest(const logger& log, uint64_t mask=zero,
+            topic subject=topic::messages) NOEXCEPT;
 
         /// Release all interest.
         ~interest() NOEXCEPT;
@@ -109,12 +117,13 @@ public:
         /// Flip the levels of the mask, returning the previous mask.
         uint64_t toggle(uint64_t mask) NOEXCEPT;
 
-        /// True if interested in the level.
+        /// True if interested in the level (or event).
         bool contains(uint8_t level) const NOEXCEPT;
 
     private:
         // These are thread safe.
         const logger& log_;
+        const topic subject_;
         std::atomic<uint64_t> mask_;
     };
 
@@ -140,6 +149,7 @@ public:
     }
 
     /// Fire event with optional value, recorded with current time.
+    /// Not dispatched unless an event interest holds the event.
     void fire(uint8_t event_, uint64_t value=zero) const NOEXCEPT;
 
     /// Fire event with value as duration start to now, in specified unints.
@@ -152,9 +162,12 @@ public:
 
     /// If stopped, handler invoked with error::subscriber_stopped/defaults and
     /// dropped. Otherwise held until stop/drop. False if failed.
-    /// Messages filtered by interest, which is released on drop.
+    /// Messages and events filtered by interest, which is released on drop.
+    /// Events subscription without an interest holds interest in all events.
     void subscribe_messages(const interest::ptr& value,
         message_notifier&& handler) const NOEXCEPT;
+    void subscribe_events(const interest::ptr& value,
+        event_notifier&& handler) const NOEXCEPT;
     void subscribe_events(event_notifier&& handler) const NOEXCEPT;
 
     /// Stop subscribers/pool with final message/empty posted to subscribers.
@@ -169,13 +182,16 @@ protected:
         std::string&& message) const NOEXCEPT;
 
 private:
-    void update_interest(uint64_t from, uint64_t to) const NOEXCEPT;
+    bool subscribed(uint8_t event_) const NOEXCEPT;
+    void update_interest(topic subject, uint64_t from,
+        uint64_t to) const NOEXCEPT;
     void do_subscribe_messages(const std::weak_ptr<interest>& weak,
         const message_notifier& handler) const NOEXCEPT;
     void do_notify_message(const code& ec, uint8_t level, time_t zulu,
         const std::string& message) const NOEXCEPT;
 
-    void do_subscribe_events(const event_notifier& handler) const NOEXCEPT;
+    void do_subscribe_events(const std::weak_ptr<interest>& weak,
+        const event_notifier& handler) const NOEXCEPT;
     void do_notify_event(uint8_t event, uint64_t value,
         const time& point) const NOEXCEPT;
 
@@ -188,6 +204,7 @@ private:
     // These are thread safe.
     std::atomic_bool stopped_{ false };
     mutable std::array<std::atomic<size_t>, bits<uint64_t>> interest_{};
+    mutable std::array<std::atomic<size_t>, bits<uint64_t>> events_{};
     BC_PUSH_WARNING(NO_THROW_IN_NOEXCEPT)
     mutable io::strand strand_{ pool_.service().get_executor() };
     BC_POP_WARNING()
