@@ -416,36 +416,29 @@ struct stream_body
                 return;
             }
 
-            try
+            uint8_t* data{};
+            const auto size = value_.size;
+            if (!is_null(value_.buffer) &&
+                size <= floored_subtract(value_.buffer->max_size(),
+                    value_.buffer->size()))
             {
-                uint8_t* data{};
-                const auto size = value_.size;
-                if (!is_null(value_.buffer) &&
-                    size <= floored_subtract(value_.buffer->max_size(),
-                        value_.buffer->size()))
-                {
-                    data = pointer_cast<uint8_t>(
-                        value_.buffer->prepare(size).data());
-                }
-                else
-                {
-                    owned_ = std::make_unique_for_overwrite<uint8_t[]>(size);
-                    data = owned_.get();
-                }
-
-                if (!value_.write({ data, std::next(data, size) }))
-                {
-                    ec = to_http_code(http_error_t::unexpected_body);
-                    return;
-                }
-
-                bytes_ = { data, size };
-                ec.clear();
+                data = pointer_cast<uint8_t>(
+                    value_.buffer->prepare(size).data());
             }
-            catch (...)
+            else
             {
-                ec = to_http_code(http_error_t::bad_alloc);
+                owned_ = std::make_unique_for_overwrite<uint8_t[]>(size);
+                data = owned_.get();
             }
+
+            if (!value_.write({ data, std::next(data, size) }))
+            {
+                ec = to_http_code(http_error_t::unexpected_body);
+                return;
+            }
+
+            bytes_ = { data, size };
+            ec.clear();
         }
 
         out_buffer get(code& ec) NOEXCEPT
