@@ -64,8 +64,11 @@ private:
     using reader_t = system::capnp::struct_reader;
     using deserializer_t = rpc::any_t(*)(const reader_t&);
     using deserializers_t = std::array<deserializer_t, size>;
-    using serializer_t = system::chunk_ptr(*)(const rpc::any_t&);
+    using serializer_t = system::chunk_ptr(*)(const rpc::any_t&, bool);
     using serializers_t = std::array<serializer_t, size>;
+    using framer_t = bool(*)(const rpc::any_t&, const system::data_slab&,
+        bool);
+    using framers_t = std::array<framer_t, size>;
 
     template <size_t Index>
     static rpc::any_t deserialize(const reader_t& source) NOEXCEPT
@@ -75,10 +78,19 @@ private:
     }
 
     template <size_t Index>
-    static system::chunk_ptr serialize(const rpc::any_t& message) NOEXCEPT
+    static system::chunk_ptr serialize(const rpc::any_t& message,
+        bool prefixed) NOEXCEPT
     {
         const auto ptr = message.get<const message_t<Index>>();
-        return ptr ? sl::serialize(*ptr) : system::chunk_ptr{};
+        return ptr ? sl::serialize(*ptr, prefixed) : system::chunk_ptr{};
+    }
+
+    template <size_t Index>
+    static bool serialize_frame(const rpc::any_t& message,
+        const system::data_slab& data, bool prefixed) NOEXCEPT
+    {
+        const auto ptr = message.get<const message_t<Index>>();
+        return ptr && sl::serialize(*ptr, data, prefixed);
     }
 
     template <size_t... Index>
@@ -93,6 +105,13 @@ private:
         std::index_sequence<Index...>) NOEXCEPT
     {
         return { &registry::serialize<Index>... };
+    }
+
+    template <size_t... Index>
+    static constexpr framers_t make_framers(
+        std::index_sequence<Index...>) NOEXCEPT
+    {
+        return { &registry::serialize_frame<Index>... };
     }
 
     template <size_t... Index>
@@ -194,14 +213,27 @@ public:
         return index < size ? table.at(index)(source) : rpc::any_t{};
     }
 
-    /// Capnp stream (unprefixed) of the message, nullptr if not registered.
+    /// Capnp stream of the message, prefixed if prefixed, nullptr if not
+    /// registered.
     static system::chunk_ptr to_frame(size_t index,
-        const rpc::any_t& message) NOEXCEPT
+        const rpc::any_t& message, bool prefixed) NOEXCEPT
     {
         static constexpr auto table = make_serializers(
             std::make_index_sequence<size>{});
 
-        return index < size ? table.at(index)(message) : system::chunk_ptr{};
+        return index < size ? table.at(index)(message, prefixed) :
+            system::chunk_ptr{};
+    }
+
+    /// Capnp stream of the message into data sized to it, prefixed if
+    /// prefixed, false if not registered.
+    static bool to_frame(size_t index, const rpc::any_t& message,
+        bool prefixed, const system::data_slab& data) NOEXCEPT
+    {
+        static constexpr auto table = make_framers(
+            std::make_index_sequence<size>{});
+
+        return index < size && table.at(index)(message, data, prefixed);
     }
 };
 

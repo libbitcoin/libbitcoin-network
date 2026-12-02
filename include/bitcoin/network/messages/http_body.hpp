@@ -118,7 +118,7 @@ using body_value = std::variant
     string_value,   //  32 bytes
     json_value,     //  56 bytes
     peer_value,     // 256 bytes
-    sl_value,       // 192 bytes
+    sl_value,       // 208 bytes
     sv2_value,      // 200 bytes
     rpc_request,    //   8 bytes (240 indirect)
     rpc_response    //   8 bytes (328 indirect)

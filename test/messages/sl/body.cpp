@@ -70,6 +70,12 @@ static frame written(const set_target& message, bool exact)
     return value;
 }
 
+static data_chunk bytes(const body::writer::out_buffer& out)
+{
+    const auto data = pointer_cast<const uint8_t>(out->first.data());
+    return { data, std::next(data, out->first.size()) };
+}
+
 // reader (stream)
 
 BC_AUTO_TEST_CASE(sl_body__reader__whole_frame__done)
@@ -294,6 +300,74 @@ BC_AUTO_TEST_CASE(sl_body__writer__exact__unprefixed)
     writer.init(ec);
     BC_REQUIRE(!ec);
     BC_REQUIRE_EQUAL(*value.data, unprefixed(vectors::set_target));
+}
+
+BC_AUTO_TEST_CASE(sl_body__writer__buffer__prefixed_in_buffer)
+{
+    http::flat_buffer buffer{ 64 * 1024 };
+    set_target message{};
+    message.target = base16_array("0000000000000000000000000000000000000000000000000000000000000100");
+    auto value = written(message, false);
+    value.size = network::messages::sl::size(message);
+    value.buffer = &buffer;
+    body::writer writer{ value };
+    code ec{};
+    writer.init(ec);
+    const auto out = writer.get(ec);
+    BC_REQUIRE(!ec);
+    BC_REQUIRE(!value.data);
+    BC_REQUIRE(out.has_value());
+    BC_REQUIRE(!out->second);
+    BC_REQUIRE_EQUAL(bytes(out), vectors::set_target);
+}
+
+BC_AUTO_TEST_CASE(sl_body__writer_exact__buffer__unprefixed_in_buffer)
+{
+    http::flat_buffer buffer{ 64 * 1024 };
+    set_target message{};
+    message.target = base16_array("0000000000000000000000000000000000000000000000000000000000000100");
+    auto value = written(message, true);
+    value.size = network::messages::sl::size(message);
+    value.buffer = &buffer;
+    body::writer writer{ value };
+    code ec{};
+    writer.init(ec);
+    const auto out = writer.get(ec);
+    BC_REQUIRE(!ec);
+    BC_REQUIRE(!value.data);
+    BC_REQUIRE(out.has_value());
+    BC_REQUIRE_EQUAL(bytes(out), unprefixed(vectors::set_target));
+}
+
+BC_AUTO_TEST_CASE(sl_body__writer__buffer_below_stream__stream_in_data)
+{
+    http::flat_buffer buffer{ body::prefix };
+    set_target message{};
+    message.target = base16_array("0000000000000000000000000000000000000000000000000000000000000100");
+    auto value = written(message, false);
+    value.size = network::messages::sl::size(message);
+    value.buffer = &buffer;
+    body::writer writer{ value };
+    code ec{};
+    writer.init(ec);
+    BC_REQUIRE(!ec);
+    BC_REQUIRE(value.data);
+    BC_REQUIRE_EQUAL(*value.data, vectors::set_target);
+}
+
+BC_AUTO_TEST_CASE(sl_body__writer__buffer_unsized__stream_in_data)
+{
+    http::flat_buffer buffer{ 64 * 1024 };
+    set_target message{};
+    message.target = base16_array("0000000000000000000000000000000000000000000000000000000000000100");
+    auto value = written(message, false);
+    value.buffer = &buffer;
+    body::writer writer{ value };
+    code ec{};
+    writer.init(ec);
+    BC_REQUIRE(!ec);
+    BC_REQUIRE(value.data);
+    BC_REQUIRE_EQUAL(*value.data, vectors::set_target);
 }
 
 BC_AUTO_TEST_CASE(sl_body__writer__unregistered__bad_value)

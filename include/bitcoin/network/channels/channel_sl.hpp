@@ -62,6 +62,7 @@ public:
         messages::sl::frame out{};
         out.message = rpc::any_t{ system::to_shared(message) };
         out.index = messages::sl::registry::index_of<Message>();
+        out.size = messages::sl::size(message);
         out.exact = !downgraded();
 
         http::response response{ http::status::ok, http::version_1_1 };

@@ -71,7 +71,8 @@ void socket::handle_body_read(const code& ec, size_t size,
 // ----------------------------------------------------------------------------
 
 // Json body serializes through retained buffer, which chunks write at its
-// bound. Stream and peer bodies serialize into it whole, within its bound.
+// bound. Stream, peer, sl and sv2 bodies serialize into it whole, within its
+// bound.
 // Other bodies write from caller memory.
 // Buffer returned to minimum once write has completed.
 void socket::assign_buffer(http::body::value_type& body) NOEXCEPT
@@ -91,6 +92,8 @@ void socket::assign_buffer(http::body::value_type& body) NOEXCEPT
         body.get<http::stream_value>().buffer = &response_;
     else if (body.contains<http::peer_value>())
         body.get<http::peer_value>().buffer = &response_;
+    else if (body.contains<http::sl_value>())
+        body.get<http::sl_value>().buffer = &response_;
     else if (body.contains<http::sv2_value>())
         body.get<http::sv2_value>().buffer = &response_;
 }
