@@ -524,10 +524,10 @@ void proxy::read(http::flat_buffer& buffer, http::request& request,
         return;
     }
 
-    // Preselected body is read/write control, so json-rpc or sv2 body implies
-    // detection, performed before first message is read.
+    // Preselected body is read/write control, so json-rpc or a binary (sl or
+    // sv2) body implies detection, performed before first message is read.
     const auto& body = request.body();
-    const auto binary = body.contains<http::sv2_value>();
+    const auto binary = body.binary();
     if (!socket_->detected() && (binary || body.contains<rpc::request>()))
     {
         socket_->detect(buffer, binary,
@@ -586,6 +586,14 @@ void proxy::do_downgrade_read(const ref<http::request>& request,
     if (in.body().contains<http::sv2_value>())
     {
         in.body().get<http::sv2_value>().exact = false;
+        socket_->body_read(buffer.get(), in, counted(count_handler{ handler }));
+        return;
+    }
+
+    // Sl messages are length prefixed, so they stream into the sl body.
+    if (in.body().contains<http::sl_value>())
+    {
+        in.body().get<http::sl_value>().exact = false;
         socket_->body_read(buffer.get(), in, counted(count_handler{ handler }));
         return;
     }
@@ -845,9 +853,9 @@ void proxy::write(http::response&& response, count_handler&& handler,
     bool bounded) NOEXCEPT
 {
     // Downgrade is json-rpc transport, so it writes as one (batch stamping for
-    // response, deferral while open for notification). Sv2 frames are queued
-    // as http, which writes them without headers.
-    if (socket_->downgraded() && !response.body().contains<http::sv2_value>())
+    // response, deferral while open for notification). Binary (sl and sv2)
+    // messages are queued as http, which writes them without headers.
+    if (socket_->downgraded() && !response.body().binary())
     {
         auto& body = response.body();
         if (body.contains<rpc::response>())

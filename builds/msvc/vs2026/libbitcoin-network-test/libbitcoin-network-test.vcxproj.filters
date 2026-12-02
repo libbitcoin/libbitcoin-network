@@ -156,6 +156,9 @@
     <ClCompile Include="..\..\..\..\test\channels\channel_rpc.cpp">
       <Filter>src\channels</Filter>
     </ClCompile>
+    <ClCompile Include="..\..\..\..\test\channels\channel_sl.cpp">
+      <Filter>src\channels</Filter>
+    </ClCompile>
     <ClCompile Include="..\..\..\..\test\channels\channel_sv2.cpp">
       <Filter>src\channels</Filter>
     </ClCompile>

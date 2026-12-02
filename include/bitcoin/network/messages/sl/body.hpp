@@ -32,6 +32,9 @@ namespace sl {
 /// four byte big-endian length over tcp, unprefixed in a websocket frame.
 struct BCT_API body
 {
+    /// Messages are binary.
+    static constexpr bool binary = true;
+
     /// Bytes of the length prefix (tcp).
     static constexpr size_t prefix = sizeof(uint32_t);
 

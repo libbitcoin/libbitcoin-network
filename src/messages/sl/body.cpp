@@ -96,6 +96,9 @@ size_t body::reader::put(const buffer_type& buffer, code& ec) NOEXCEPT
 
     if (value_.exact)
     {
+        if (is_zero(size))
+            return zero;
+
         if (size > value_.maximum)
             return set_fault(value_, error::oversized_payload, ec);
 

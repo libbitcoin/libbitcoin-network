@@ -228,6 +228,18 @@ BC_AUTO_TEST_CASE(sl_body__reader_exact__unprefixed__done)
     BC_REQUIRE(value.payload.get<const register_request>());
 }
 
+BC_AUTO_TEST_CASE(sl_body__reader_exact__empty__none_used)
+{
+    auto value = stamped(maximum, true);
+    body::reader reader{ value };
+    code ec{};
+    reader.init({}, ec);
+    const auto used = put(reader, {}, ec);
+    BC_REQUIRE(!ec);
+    BC_REQUIRE_EQUAL(used, 0u);
+    BC_REQUIRE(!reader.done());
+}
+
 BC_AUTO_TEST_CASE(sl_body__reader_exact__prefixed__invalid_message)
 {
     auto value = stamped(maximum, true);
