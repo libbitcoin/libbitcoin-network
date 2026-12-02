@@ -46,7 +46,7 @@ public:
 protected:
     /// Construct an instance (network should be started).
     session_server(net& network, uint64_t identifier,
-        const options_t& options) NOEXCEPT;
+        const options_t& options, uint8_t service) NOEXCEPT;
 
     /// Accept cycle.
     /// -----------------------------------------------------------------------
@@ -99,11 +99,12 @@ private:
         const channel::ptr& channel) NOEXCEPT;
 
     // This is thread safe (mostly).
-    ////net& network_;
+    net& network_;
 
     // These are thread safe.
     const options_t& options_;
     const std::string& name_;
+    const uint8_t service_;
 
     // These are protected by strand.
     size_t channel_count_{};

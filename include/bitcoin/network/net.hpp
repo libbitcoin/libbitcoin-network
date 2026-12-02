@@ -197,6 +197,12 @@ public:
     /// Get a randomized subset of pooled addresses.
     virtual void dump_addresses(address_handler&& handler) NOEXCEPT;
 
+    /// Service Properties.
+    /// -----------------------------------------------------------------------
+
+    /// Set the number of connected channels of the service (thread safe).
+    virtual void set_connections(uint8_t service, size_t count) NOEXCEPT;
+
     /// P2P Properties.
     /// -----------------------------------------------------------------------
 

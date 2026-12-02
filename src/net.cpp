@@ -677,6 +677,10 @@ size_t net::inbound_channel_count() const NOEXCEPT
     return inbound_channel_count_;
 }
 
+void net::set_connections(uint8_t, size_t) NOEXCEPT
+{
+}
+
 // P2P hosts collection.
 // ----------------------------------------------------------------------------
 // Protected, called from session (network strand) and channel (network pool).

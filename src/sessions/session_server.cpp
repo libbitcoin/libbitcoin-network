@@ -38,11 +38,12 @@ BC_PUSH_WARNING(SMART_PTR_NOT_NEEDED)
 BC_PUSH_WARNING(NO_THROW_IN_NOEXCEPT)
 
 session_server::session_server(net& network, uint64_t identifier,
-    const options_t& options) NOEXCEPT
+    const options_t& options, uint8_t service) NOEXCEPT
   : session(network, identifier),
-    ////network_(network),
+    network_(network),
     options_(options),
-    name_(options.name)
+    name_(options.name),
+    service_(service)
 {
 }
 
@@ -255,6 +256,7 @@ void session_server::handle_accepted(const code& ec, const socket::ptr& socket,
 
     BC_ASSERT(!is_zero(add1(channel_count_)));
     channel_count_ = ceilinged_add(channel_count_, one);
+    network_.set_connections(service_, channel_count_);
 
     LOGS("Accepted " << (secure ? "private " : "clear ")
         << name_ << " connection [" << channel->endpoint()
@@ -320,6 +322,7 @@ void session_server::handle_channel_stop(const code& LOG_ONLY(ec),
 
     BC_ASSERT(!is_zero(channel_count_));
     channel_count_ = floored_subtract(channel_count_, one);
+    network_.set_connections(service_, channel_count_);
 }
 
 BC_POP_WARNING()
