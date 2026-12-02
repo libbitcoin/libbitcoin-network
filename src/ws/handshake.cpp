@@ -94,6 +94,11 @@ code accept(response& out, const request_header& request) NOEXCEPT
     out.set(field::upgrade, "websocket");
     out.set(field::connection, "Upgrade");
     out.set(field::sec_websocket_accept, to_websocket_accept(request));
+
+    const auto protocol = request.find(field::sec_websocket_protocol);
+    if (protocol != request.end() && has_token(protocol->value, "stratum-local"))
+        out.set(field::sec_websocket_protocol, "stratum-local");
+
     return error::success;
 }
 

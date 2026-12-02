@@ -63,7 +63,8 @@ bool body::reader::accept(const std::span<const uint8_t>& stream,
     code& ec) NOEXCEPT
 {
     const capnp::message message{ stream };
-    if (!message || message.size() != stream.size())
+    if (!message || message.segments() != one ||
+        message.size() != stream.size())
     {
         set_fault(value_, error::invalid_message, ec);
         return false;
