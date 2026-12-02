@@ -55,41 +55,44 @@
     <Filter Include="src\messages\rpc">
       <UniqueIdentifier>{D28FC18A-8B81-4247-0000-00000000000F}</UniqueIdentifier>
     </Filter>
-    <Filter Include="src\messages\sv2">
+    <Filter Include="src\messages\sl">
       <UniqueIdentifier>{D28FC18A-8B81-4247-0000-000000000001}</UniqueIdentifier>
     </Filter>
-    <Filter Include="src\messages\sv2\detail">
+    <Filter Include="src\messages\sv2">
       <UniqueIdentifier>{D28FC18A-8B81-4247-0000-000000000002}</UniqueIdentifier>
     </Filter>
-    <Filter Include="src\net">
+    <Filter Include="src\messages\sv2\detail">
       <UniqueIdentifier>{D28FC18A-8B81-4247-0000-000000000003}</UniqueIdentifier>
     </Filter>
-    <Filter Include="src\noise">
+    <Filter Include="src\net">
       <UniqueIdentifier>{D28FC18A-8B81-4247-0000-000000000004}</UniqueIdentifier>
     </Filter>
-    <Filter Include="src\p2ps">
+    <Filter Include="src\noise">
       <UniqueIdentifier>{D28FC18A-8B81-4247-0000-000000000005}</UniqueIdentifier>
     </Filter>
-    <Filter Include="src\protocols">
+    <Filter Include="src\p2ps">
       <UniqueIdentifier>{D28FC18A-8B81-4247-0000-000000000006}</UniqueIdentifier>
     </Filter>
-    <Filter Include="src\pyzmq">
+    <Filter Include="src\protocols">
       <UniqueIdentifier>{D28FC18A-8B81-4247-0000-000000000007}</UniqueIdentifier>
     </Filter>
-    <Filter Include="src\sessions">
+    <Filter Include="src\pyzmq">
       <UniqueIdentifier>{D28FC18A-8B81-4247-0000-000000000008}</UniqueIdentifier>
     </Filter>
-    <Filter Include="src\tls">
+    <Filter Include="src\sessions">
       <UniqueIdentifier>{D28FC18A-8B81-4247-0000-000000000009}</UniqueIdentifier>
     </Filter>
-    <Filter Include="src\tor">
+    <Filter Include="src\tls">
       <UniqueIdentifier>{D28FC18A-8B81-4247-0000-000000000010}</UniqueIdentifier>
     </Filter>
-    <Filter Include="src\ws">
+    <Filter Include="src\tor">
       <UniqueIdentifier>{D28FC18A-8B81-4247-0000-0000000000A1}</UniqueIdentifier>
     </Filter>
-    <Filter Include="src\zmtp">
+    <Filter Include="src\ws">
       <UniqueIdentifier>{D28FC18A-8B81-4247-0000-0000000000B1}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="src\zmtp">
+      <UniqueIdentifier>{D28FC18A-8B81-4247-0000-0000000000C1}</UniqueIdentifier>
     </Filter>
   </ItemGroup>
   <ItemGroup>
@@ -417,6 +420,18 @@
     <ClCompile Include="..\..\..\..\test\messages\rpc\types.cpp">
       <Filter>src\messages\rpc</Filter>
     </ClCompile>
+    <ClCompile Include="..\..\..\..\test\messages\sl\body.cpp">
+      <Filter>src\messages\sl</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\..\..\test\messages\sl\message.cpp">
+      <Filter>src\messages\sl</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\..\..\test\messages\sl\registry.cpp">
+      <Filter>src\messages\sl</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\..\..\test\messages\sl\types.cpp">
+      <Filter>src\messages\sl</Filter>
+    </ClCompile>
     <ClCompile Include="..\..\..\..\test\messages\sv2\body.cpp">
       <Filter>src\messages\sv2</Filter>
     </ClCompile>
@@ -700,6 +715,9 @@
   <ItemGroup>
     <ClInclude Include="..\..\..\..\test\functional\peer_setup_fixture.hpp">
       <Filter>src\functional</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\..\..\test\messages\sl\vectors.hpp">
+      <Filter>src\messages\sl</Filter>
     </ClInclude>
     <ClInclude Include="..\..\..\..\test\noise\vectors.hpp">
       <Filter>src\noise</Filter>

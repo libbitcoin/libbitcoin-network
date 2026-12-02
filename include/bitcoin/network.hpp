@@ -61,6 +61,7 @@
 #include <bitcoin/network/interfaces/interfaces.hpp>
 #include <bitcoin/network/interfaces/peer_broadcast.hpp>
 #include <bitcoin/network/interfaces/peer_dispatch.hpp>
+#include <bitcoin/network/interfaces/sl_dispatch.hpp>
 #include <bitcoin/network/interfaces/sv2_dispatch.hpp>
 #include <bitcoin/network/io/buffer.hpp>
 #include <bitcoin/network/io/context.hpp>
@@ -163,6 +164,18 @@
 #include <bitcoin/network/messages/rpc/types.hpp>
 #include <bitcoin/network/messages/rpc/enums/grouping.hpp>
 #include <bitcoin/network/messages/rpc/enums/version.hpp>
+#include <bitcoin/network/messages/sl/body.hpp>
+#include <bitcoin/network/messages/sl/message.hpp>
+#include <bitcoin/network/messages/sl/registry.hpp>
+#include <bitcoin/network/messages/sl/sl.hpp>
+#include <bitcoin/network/messages/sl/types.hpp>
+#include <bitcoin/network/messages/sl/detail/mining_job.hpp>
+#include <bitcoin/network/messages/sl/detail/register_request.hpp>
+#include <bitcoin/network/messages/sl/detail/register_response.hpp>
+#include <bitcoin/network/messages/sl/detail/set_target.hpp>
+#include <bitcoin/network/messages/sl/detail/share_response.hpp>
+#include <bitcoin/network/messages/sl/detail/submit_share.hpp>
+#include <bitcoin/network/messages/sl/enums/identifiers.hpp>
 #include <bitcoin/network/messages/sv2/body.hpp>
 #include <bitcoin/network/messages/sv2/heading.hpp>
 #include <bitcoin/network/messages/sv2/message.hpp>

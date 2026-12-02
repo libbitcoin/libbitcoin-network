@@ -22,6 +22,7 @@
 #include <bitcoin/network/interfaces/http.hpp>
 #include <bitcoin/network/interfaces/peer_broadcast.hpp>
 #include <bitcoin/network/interfaces/peer_dispatch.hpp>
+#include <bitcoin/network/interfaces/sl_dispatch.hpp>
 #include <bitcoin/network/interfaces/sv2_dispatch.hpp>
 
 namespace libbitcoin {
@@ -37,6 +38,12 @@ using dispatch = publish<peer_dispatch, grouping::positional>;
 using broadcast = publish<peer_broadcast, grouping::positional>;
 
 } // namespace peer
+
+namespace sl {
+
+using dispatch = publish<sl_dispatch, grouping::positional>;
+
+} // namespace sl
 
 namespace sv2 {
 
