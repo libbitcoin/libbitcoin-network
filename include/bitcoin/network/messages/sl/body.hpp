@@ -22,6 +22,7 @@
 #include <bitcoin/network/define.hpp>
 #include <bitcoin/network/messages/http/http.hpp>
 #include <bitcoin/network/messages/rpc/model.hpp>
+#include <bitcoin/network/messages/sl/message.hpp>
 
 namespace libbitcoin {
 namespace network {
@@ -36,7 +37,7 @@ struct BCT_API body
     static constexpr bool binary = true;
 
     /// Bytes of the length prefix (tcp).
-    static constexpr size_t prefix = sizeof(uint32_t);
+    static constexpr size_t prefix = sl::prefix;
 
     /// Content passed to/from the reader/writer via request/response.
     struct value_type
@@ -61,11 +62,15 @@ struct BCT_API body
         /// message is not registered.
         rpc::any_t payload{};
 
-        /// Type-erased message (write in).
+        /// Type-erased message with its capnp stream size (write in).
         rpc::any_t message{};
+        size_t size{};
 
-        /// Serialized message (write out).
+        /// Serialized message (write out), unless written to buffer.
         system::chunk_cptr data{};
+
+        /// Writer serialization buffer, owned by the socket.
+        mutable http::flat_buffer* buffer{};
     };
 
     class BCT_API reader

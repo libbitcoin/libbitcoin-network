@@ -21,7 +21,6 @@
 
 #include <span>
 #include <bitcoin/network/define.hpp>
-#include <bitcoin/network/memory.hpp>
 #include <bitcoin/network/messages/peer/enums/identifiers.hpp>
 
 namespace libbitcoin {

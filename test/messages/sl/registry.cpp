@@ -17,11 +17,19 @@
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
  */
 #include "../../test.hpp"
+#include "vectors.hpp"
 
 BC_AUTO_TEST_SUITE(sl_registry_tests)
 
 using namespace bc::system;
 using namespace network::messages::sl;
+
+static set_target targeted()
+{
+    set_target message{};
+    message.target = base16_array("0000000000000000000000000000000000000000000000000000000000000100");
+    return message;
+}
 
 static_assert(registry::size == 6_size);
 static_assert(registry::unknown == registry::size);
@@ -65,12 +73,32 @@ BC_AUTO_TEST_CASE(sl_registry__to_any__null_hash__empty)
 
 BC_AUTO_TEST_CASE(sl_registry__to_frame__unknown__null)
 {
-    BC_REQUIRE(!registry::to_frame(registry::unknown, network::rpc::any_t{ to_shared(set_target{}) }));
+    BC_REQUIRE(!registry::to_frame(registry::unknown, network::rpc::any_t{ to_shared(set_target{}) }, false));
 }
 
 BC_AUTO_TEST_CASE(sl_registry__to_frame__other_message_type__null)
 {
-    BC_REQUIRE(!registry::to_frame(registry::index_of<mining_job>(), network::rpc::any_t{ to_shared(set_target{}) }));
+    BC_REQUIRE(!registry::to_frame(registry::index_of<mining_job>(), network::rpc::any_t{ to_shared(set_target{}) }, false));
+}
+
+BC_AUTO_TEST_CASE(sl_registry__to_frame__prefixed__expected)
+{
+    const auto frame = registry::to_frame(registry::index_of<set_target>(), network::rpc::any_t{ to_shared(targeted()) }, true);
+    BC_REQUIRE(frame);
+    BC_REQUIRE_EQUAL(*frame, vectors::set_target);
+}
+
+BC_AUTO_TEST_CASE(sl_registry__to_frame_data__unknown__false)
+{
+    data_chunk data(64, 0x00);
+    BC_REQUIRE(!registry::to_frame(registry::unknown, network::rpc::any_t{ to_shared(set_target{}) }, false, data_slab{ data }));
+}
+
+BC_AUTO_TEST_CASE(sl_registry__to_frame_data__prefixed__expected)
+{
+    data_chunk data(vectors::set_target.size(), 0xff);
+    BC_REQUIRE(registry::to_frame(registry::index_of<set_target>(), network::rpc::any_t{ to_shared(targeted()) }, true, data_slab{ data }));
+    BC_REQUIRE_EQUAL(data, vectors::set_target);
 }
 
 BC_AUTO_TEST_SUITE_END()

@@ -148,7 +148,6 @@
     <ClCompile Include="..\..\..\..\src\log\logger.cpp" />
     <ClCompile Include="..\..\..\..\src\log\reasons.cpp" />
     <ClCompile Include="..\..\..\..\src\log\reporter.cpp" />
-    <ClCompile Include="..\..\..\..\src\memory.cpp" />
     <ClCompile Include="..\..\..\..\src\messages\http\codings.cpp" />
     <ClCompile Include="..\..\..\..\src\messages\http\enums\coding.cpp" />
     <ClCompile Include="..\..\..\..\src\messages\http\enums\field.cpp" />
@@ -426,7 +425,6 @@
     <ClInclude Include="..\..\..\..\include\bitcoin\network\log\reporter.hpp" />
     <ClInclude Include="..\..\..\..\include\bitcoin\network\log\timer.hpp" />
     <ClInclude Include="..\..\..\..\include\bitcoin\network\log\tracker.hpp" />
-    <ClInclude Include="..\..\..\..\include\bitcoin\network\memory.hpp" />
     <ClInclude Include="..\..\..\..\include\bitcoin\network\messages\http\bodies.hpp" />
     <ClInclude Include="..\..\..\..\include\bitcoin\network\messages\http\codings.hpp" />
     <ClInclude Include="..\..\..\..\include\bitcoin\network\messages\http\enums\coding.hpp" />

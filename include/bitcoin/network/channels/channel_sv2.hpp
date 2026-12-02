@@ -23,7 +23,6 @@
 #include <bitcoin/network/define.hpp>
 #include <bitcoin/network/interfaces/interfaces.hpp>
 #include <bitcoin/network/log/log.hpp>
-#include <bitcoin/network/memory.hpp>
 #include <bitcoin/network/messages/messages.hpp>
 #include <bitcoin/network/messages/sv2/registry.hpp>
 

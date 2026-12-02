@@ -148,26 +148,18 @@ void body::writer::init(code& ec) NOEXCEPT
     if (!is_null(value_.buffer) && size <= floored_subtract(
         value_.buffer->max_size(), value_.buffer->size()))
     {
-        try
-        {
-            const auto data = pointer_cast<uint8_t>(
-                value_.buffer->prepare(size).data());
+        const auto data = pointer_cast<uint8_t>(
+            value_.buffer->prepare(size).data());
 
-            if (!registry::to_frame(value_.index, value_.message,
-                { data, std::next(data, size) }))
-            {
-                ec = error::to_http_code(error::http_error_t::bad_value);
-                return;
-            }
-
-            bytes_ = { data, size };
-            ec = error::success;
-        }
-        catch (...)
+        if (!registry::to_frame(value_.index, value_.message,
+            { data, std::next(data, size) }))
         {
-            ec = error::to_http_code(error::http_error_t::bad_alloc);
+            ec = error::to_http_code(error::http_error_t::bad_value);
+            return;
         }
 
+        bytes_ = { data, size };
+        ec = error::success;
         return;
     }
 

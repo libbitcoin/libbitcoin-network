@@ -23,7 +23,6 @@
 #include <bitcoin/network/define.hpp>
 #include <bitcoin/network/interfaces/interfaces.hpp>
 #include <bitcoin/network/log/log.hpp>
-#include <bitcoin/network/memory.hpp>
 #include <bitcoin/network/messages/messages.hpp>
 #include <bitcoin/network/messages/sl/registry.hpp>
 
@@ -62,6 +61,7 @@ public:
         messages::sl::frame out{};
         out.message = rpc::any_t{ system::to_shared(message) };
         out.index = messages::sl::registry::index_of<Message>();
+        out.size = messages::sl::size(message);
         out.exact = !downgraded();
 
         http::response response{ http::status::ok, http::version_1_1 };

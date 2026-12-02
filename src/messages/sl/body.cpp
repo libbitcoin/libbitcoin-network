@@ -145,26 +145,38 @@ bool body::reader::done() const NOEXCEPT
 
 // sl::body::writer
 // ----------------------------------------------------------------------------
-// Writer translates typed message to its capnp stream, prefixed unless exact.
+// Writer translates typed message to its capnp stream, prefixed unless exact,
+// in retained buffer when stream is sized and fits within its bound.
 
 void body::writer::init(code& ec) NOEXCEPT
 {
     done_ = false;
-    const auto stream = registry::to_frame(value_.index, value_.message);
-    if (!stream || stream->size() > max_uint32)
+    const auto prefixed = !value_.exact;
+    const auto head = prefixed ? prefix : zero;
+    const auto size = ceilinged_add(head, value_.size);
+    if (!is_zero(value_.size) && !is_null(value_.buffer) && size <=
+        floored_subtract(value_.buffer->max_size(), value_.buffer->size()))
     {
-        ec = error::to_http_code(error::http_error_t::bad_value);
+        const auto data = pointer_cast<uint8_t>(
+            value_.buffer->prepare(size).data());
+
+        if (!registry::to_frame(value_.index, value_.message, prefixed,
+            { data, std::next(data, size) }))
+        {
+            ec = error::to_http_code(error::http_error_t::bad_value);
+            return;
+        }
+
+        bytes_ = { data, size };
+        ec = error::success;
         return;
     }
 
-    if (value_.exact)
+    value_.data = registry::to_frame(value_.index, value_.message, prefixed);
+    if (!value_.data)
     {
-        value_.data = stream;
-    }
-    else
-    {
-        const auto size = possible_narrow_cast<uint32_t>(stream->size());
-        value_.data = to_shared(splice(to_big_endian(size), *stream));
+        ec = error::to_http_code(error::http_error_t::bad_value);
+        return;
     }
 
     bytes_ = { value_.data->data(), value_.data->size() };
