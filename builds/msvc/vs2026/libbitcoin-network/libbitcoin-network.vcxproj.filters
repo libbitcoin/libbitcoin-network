@@ -288,6 +288,9 @@
     <ClCompile Include="..\..\..\..\src\log\logger.cpp">
       <Filter>src\log</Filter>
     </ClCompile>
+    <ClCompile Include="..\..\..\..\src\log\reasons.cpp">
+      <Filter>src\log</Filter>
+    </ClCompile>
     <ClCompile Include="..\..\..\..\src\log\reporter.cpp">
       <Filter>src\log</Filter>
     </ClCompile>
@@ -933,6 +936,9 @@
       <Filter>include\bitcoin\network\log</Filter>
     </ClInclude>
     <ClInclude Include="..\..\..\..\include\bitcoin\network\log\logger.hpp">
+      <Filter>include\bitcoin\network\log</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\..\..\include\bitcoin\network\log\reasons.hpp">
       <Filter>include\bitcoin\network\log</Filter>
     </ClInclude>
     <ClInclude Include="..\..\..\..\include\bitcoin\network\log\reporter.hpp">

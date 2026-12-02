@@ -34,11 +34,12 @@ struct identity
 };
 
 inline identity make_identity(const system::x509::secret& key,
-    const std::string& name)
+    const std::string& name,
+    const std::vector<std::string>& dns_names={ "localhost" })
 {
     system::x509::subject subject{};
     subject.common_name = name;
-    subject.dns_names = { "localhost" };
+    subject.dns_names = dns_names;
     subject.not_before = 1735689600;
     subject.not_after = 2524608000;
 

@@ -91,7 +91,7 @@ public:
     /// Client offer.
     void set_offer(const offer& value) NOEXCEPT;
 
-    /// Server name sent by client (sni), none if empty.
+    /// Server name sent by client (sni), verified if anchored, none if empty.
     void set_name(const std::string& name) NOEXCEPT;
 
     /// Client accepts any server certificate, bound by caller (e.g. Tor CERTS).

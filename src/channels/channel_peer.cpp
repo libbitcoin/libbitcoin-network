@@ -33,6 +33,7 @@ namespace network {
 using namespace system;
 using namespace messages::peer;
 using namespace std::placeholders;
+constexpr auto relaxed = std::memory_order_relaxed;
 
 // Shared pointers required in handler parameters so closures control lifetime.
 BC_PUSH_WARNING(NO_VALUE_OR_CONST_REF_SHARED_PTR)
@@ -139,22 +140,45 @@ void channel_peer::set_start_height(size_t height) NOEXCEPT
     start_height_ = height;
 }
 
-const channel_peer::counters& channel_peer::sent_by_message() const NOEXCEPT
+channel_peer::counters channel_peer::sent_by_message() const NOEXCEPT
 {
-    return sent_by_message_;
+    return to_counters(sent_by_message_);
 }
 
-const channel_peer::counters& channel_peer::received_by_message() const NOEXCEPT
+channel_peer::counters channel_peer::received_by_message() const NOEXCEPT
 {
-    return received_by_message_;
+    return to_counters(received_by_message_);
+}
+
+channel_peer::counters channel_peer::messages_sent() const NOEXCEPT
+{
+    return to_counters(messages_sent_);
+}
+
+channel_peer::counters channel_peer::messages_received() const NOEXCEPT
+{
+    return to_counters(messages_received_);
 }
 
 // static
-void channel_peer::count(counters& counts, size_t index,
-    size_t bytes) NOEXCEPT
+channel_peer::counters channel_peer::to_counters(const tally& values) NOEXCEPT
+{
+    counters out{};
+    for (size_t index{}; index < values.size(); ++index)
+        out.at(index) = values.at(index).load(relaxed);
+
+    return out;
+}
+
+// static
+void channel_peer::count(tally& bytes, tally& messages, size_t index,
+    size_t size) NOEXCEPT
 {
     if (index < registry::size)
-        counts.at(index) = ceilinged_add(counts.at(index), bytes);
+    {
+        bytes.at(index).fetch_add(size, relaxed);
+        messages.at(index).fetch_add(one, relaxed);
+    }
 }
 
 // The epoch stamp indicates that there is no outstanding ping.
@@ -318,7 +342,7 @@ void channel_peer::handle_receive(const code& ec, size_t size,
     LOGX("Recv " << in->head.command << " from [" << endpoint() << "] ("
         << in->head.payload_size << " bytes).");
 
-    count(received_by_message_, in->head.index(), size);
+    count(received_by_message_, messages_received_, in->head.index(), size);
     reading_ = false;
 
     open_gate();
@@ -349,7 +373,7 @@ void channel_peer::handle_receive(const code& ec, size_t size,
 void channel_peer::handle_send(const code& ec, size_t size, size_t index,
     const result_handler& handler) NOEXCEPT
 {
-    count(sent_by_message_, index, size);
+    count(sent_by_message_, messages_sent_, index, size);
 
     if (ec)
         stop(ec);

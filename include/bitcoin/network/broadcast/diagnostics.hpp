@@ -79,6 +79,8 @@ public:
         uint64_t bytes_received;
         counters bytes_sent_by_message;
         counters bytes_received_by_message;
+        counters messages_sent_by_message;
+        counters messages_received_by_message;
 
         /// Ping.
         steady_clock::duration ping_time;

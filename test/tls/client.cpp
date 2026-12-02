@@ -258,6 +258,85 @@ BC_AUTO_TEST_CASE(tls_client__handshake__untrusted__unknown_ca)
     BC_REQUIRE(server.is_failure_received());
 }
 
+BC_AUTO_TEST_CASE(tls_client__handshake__server_name_mismatch__bad_certificate)
+{
+    const server_setup setup{};
+    client_setup config{};
+    config.context.set_name("example.com");
+    tls::server server{ setup.context };
+    tls::client client{ config.context };
+    exchange(client, server);
+
+    BC_REQUIRE(client.is_failed());
+    BC_REQUIRE_EQUAL(client.failure(), alert::bad_certificate);
+    BC_REQUIRE(server.is_failure_received());
+}
+
+BC_AUTO_TEST_CASE(tls_client__handshake__server_name_case__established)
+{
+    const server_setup setup{};
+    client_setup config{};
+    config.context.set_name("LocalHost");
+    tls::server server{ setup.context };
+    tls::client client{ config.context };
+    exchange(client, server);
+
+    BC_REQUIRE(client.is_established());
+}
+
+BC_AUTO_TEST_CASE(tls_client__handshake__unanchored_server_name_mismatch__established)
+{
+    const server_setup setup{};
+    tls::context context{};
+    context.set_unanchored(true);
+    context.set_name("example.com");
+    tls::server server{ setup.context };
+    tls::client client{ context };
+    exchange(client, server);
+
+    BC_REQUIRE(client.is_established());
+}
+
+static bool is_named_handshake(const std::string& dns_name, const std::string& name)
+{
+    const auto identity = make_identity(server_key, "server", { dns_name });
+    tls::context server_context{};
+    server_context.set_chain(identity.chain);
+    server_context.set_key(identity.key, {});
+    server_context.set_time(now);
+    client_setup config{ identity.chain };
+    config.context.set_name(name);
+    tls::server server{ server_context };
+    tls::client client{ config.context };
+    exchange(client, server);
+    return client.is_established();
+}
+
+BC_AUTO_TEST_CASE(tls_client__handshake__wildcard_leftmost_label__established)
+{
+    BC_REQUIRE(is_named_handshake("*.example.com", "www.example.com"));
+}
+
+BC_AUTO_TEST_CASE(tls_client__handshake__wildcard_parent__bad_certificate)
+{
+    BC_REQUIRE(!is_named_handshake("*.example.com", "example.com"));
+}
+
+BC_AUTO_TEST_CASE(tls_client__handshake__wildcard_two_labels__bad_certificate)
+{
+    BC_REQUIRE(!is_named_handshake("*.example.com", "a.www.example.com"));
+}
+
+BC_AUTO_TEST_CASE(tls_client__handshake__wildcard_other_domain__bad_certificate)
+{
+    BC_REQUIRE(!is_named_handshake("*.example.com", "www.example.org"));
+}
+
+BC_AUTO_TEST_CASE(tls_client__handshake__exact_other_name__bad_certificate)
+{
+    BC_REQUIRE(!is_named_handshake("www.example.com", "mail.example.com"));
+}
+
 BC_AUTO_TEST_CASE(tls_client__handshake__no_share__retried_established)
 {
     const server_setup setup{};

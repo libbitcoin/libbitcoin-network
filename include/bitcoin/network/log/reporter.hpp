@@ -22,6 +22,7 @@
 #include <bitcoin/network/define.hpp>
 #include <bitcoin/network/log/levels.hpp>
 #include <bitcoin/network/log/logger.hpp>
+#include <bitcoin/network/log/reasons.hpp>
 
 namespace libbitcoin {
 namespace network {
@@ -34,6 +35,9 @@ protected:
 
 public:
     void fire(uint8_t event, size_t count=zero) const NOEXCEPT;
+
+    /// Fire event with the closure reason of the code as its value.
+    void fire(uint8_t event, const code& ec) const NOEXCEPT;
 
     template <typename Time = milliseconds>
     inline void span(uint8_t event, const logger::time& started) const NOEXCEPT

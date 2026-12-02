@@ -522,6 +522,8 @@ BC_AUTO_TEST_CASE(channel_peer__set_start_height__value__expected)
     BC_REQUIRE_EQUAL(channel_ptr->start_height(), 42u);
     BC_REQUIRE(channel_ptr->sent_by_message() == channel_peer::counters{});
     BC_REQUIRE(channel_ptr->received_by_message() == channel_peer::counters{});
+    BC_REQUIRE(channel_ptr->messages_sent() == channel_peer::counters{});
+    BC_REQUIRE(channel_ptr->messages_received() == channel_peer::counters{});
 
     channel_ptr->stop(error::invalid_magic);
 }

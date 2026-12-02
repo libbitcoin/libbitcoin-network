@@ -148,14 +148,24 @@ address protocol_peer::selfs() const NOEXCEPT
     return message;
 }
 
-const registry::counters_t& protocol_peer::sent_by_message() const NOEXCEPT
+registry::counters_t protocol_peer::sent_by_message() const NOEXCEPT
 {
     return channel_->sent_by_message();
 }
 
-const registry::counters_t& protocol_peer::received_by_message() const NOEXCEPT
+registry::counters_t protocol_peer::received_by_message() const NOEXCEPT
 {
     return channel_->received_by_message();
+}
+
+registry::counters_t protocol_peer::messages_sent() const NOEXCEPT
+{
+    return channel_->messages_sent();
+}
+
+registry::counters_t protocol_peer::messages_received() const NOEXCEPT
+{
+    return channel_->messages_received();
 }
 
 steady_clock::duration protocol_peer::ping_time() const NOEXCEPT

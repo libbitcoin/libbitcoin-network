@@ -22,7 +22,7 @@
 #include <bitcoin/network/tls/codec.hpp>
 #include <bitcoin/network/tls/constants.hpp>
 
-// rfc8446 (tls 1.3), rfc6066 (server_name)
+// rfc8446 (tls 1.3), rfc6066 (server_name), rfc6125 (server identity)
 
 namespace libbitcoin {
 namespace network {
@@ -56,6 +56,25 @@ static void write_list(writer& out, const std::vector<uint16_t>& list,
         out.write_vector_8(values.data());
     else
         out.write_vector_16(values.data());
+}
+
+// The certificate names the host by dns name, exactly or by a wildcard of
+// its leftmost label (case insensitive).
+static bool is_named(const x509::certificate& certificate,
+    const std::string& host) NOEXCEPT
+{
+    const auto name = ascii_to_lower(host);
+    const auto dot = name.find('.');
+    const auto parent = (dot == std::string::npos) ? std::string{} :
+        name.substr(dot);
+
+    return std::any_of(certificate.dns_names.cbegin(),
+        certificate.dns_names.cend(), [&](const std::string& dns_name) NOEXCEPT
+        {
+            const auto lower = ascii_to_lower(dns_name);
+            return (lower == name) || (!parent.empty() &&
+                lower.starts_with("*.") && (lower.substr(one) == parent));
+        });
 }
 
 static void write_extension(writer& out, uint16_t type,
@@ -532,6 +551,10 @@ bool client::handle_certificate(const span& message, const span& body) NOEXCEPT
             context_.time(), x509::purpose::server);
         if (ec)
             return fail(to_alert(ec));
+
+        if (!context_.name().empty() && !is_named(chain.front(),
+            context_.name()))
+            return fail(alert::bad_certificate);
     }
 
     peer_ = std::move(chain);

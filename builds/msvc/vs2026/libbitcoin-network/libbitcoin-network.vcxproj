@@ -145,6 +145,7 @@
     <ClCompile Include="..\..\..\..\src\io\steady_timer.cpp" />
     <ClCompile Include="..\..\..\..\src\log\capture.cpp" />
     <ClCompile Include="..\..\..\..\src\log\logger.cpp" />
+    <ClCompile Include="..\..\..\..\src\log\reasons.cpp" />
     <ClCompile Include="..\..\..\..\src\log\reporter.cpp" />
     <ClCompile Include="..\..\..\..\src\memory.cpp" />
     <ClCompile Include="..\..\..\..\src\messages\http\codings.cpp" />
@@ -400,6 +401,7 @@
     <ClInclude Include="..\..\..\..\include\bitcoin\network\log\levels.hpp" />
     <ClInclude Include="..\..\..\..\include\bitcoin\network\log\log.hpp" />
     <ClInclude Include="..\..\..\..\include\bitcoin\network\log\logger.hpp" />
+    <ClInclude Include="..\..\..\..\include\bitcoin\network\log\reasons.hpp" />
     <ClInclude Include="..\..\..\..\include\bitcoin\network\log\reporter.hpp" />
     <ClInclude Include="..\..\..\..\include\bitcoin\network\log\timer.hpp" />
     <ClInclude Include="..\..\..\..\include\bitcoin\network\log\tracker.hpp" />
