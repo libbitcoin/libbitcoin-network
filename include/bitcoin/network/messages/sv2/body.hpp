@@ -32,6 +32,9 @@ namespace sv2 {
 /// http body for stratum v2 messages.
 struct BCT_API body
 {
+    /// Messages are binary.
+    static constexpr bool binary = true;
+
     /// Content passed to/from the reader/writer via request/response.
     struct value_type
     {

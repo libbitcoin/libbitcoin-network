@@ -54,7 +54,7 @@ class mock_session
 {
 public:
     mock_session(net& network, uint64_t identifier) NOEXCEPT
-      : session_server(network, identifier, server_options)
+      : session_server(network, identifier, server_options, {})
     {
     }
 
@@ -290,7 +290,7 @@ class mock_server
 {
 public:
     mock_server(net& network, uint64_t identifier, const options_t& options) NOEXCEPT
-      : session_server(network, identifier, options), options_(options)
+      : session_server(network, identifier, options, {}), options_(options)
     {
     }
 

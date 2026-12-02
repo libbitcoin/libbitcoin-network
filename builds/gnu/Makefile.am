@@ -61,6 +61,7 @@ src_libbitcoin_network_la_SOURCES = \
     ${srcdir}/../../src/channels/channel.cpp \
     ${srcdir}/../../src/channels/channel_http.cpp \
     ${srcdir}/../../src/channels/channel_peer.cpp \
+    ${srcdir}/../../src/channels/channel_sl.cpp \
     ${srcdir}/../../src/channels/channel_sv2.cpp \
     ${srcdir}/../../src/config/address.cpp \
     ${srcdir}/../../src/config/authority.cpp \
@@ -140,6 +141,14 @@ src_libbitcoin_network_la_SOURCES = \
     ${srcdir}/../../src/messages/rpc/body.cpp \
     ${srcdir}/../../src/messages/rpc/model.cpp \
     ${srcdir}/../../src/messages/rpc/size.cpp \
+    ${srcdir}/../../src/messages/sl/body.cpp \
+    ${srcdir}/../../src/messages/sl/types.cpp \
+    ${srcdir}/../../src/messages/sl/detail/mining_job.cpp \
+    ${srcdir}/../../src/messages/sl/detail/register_request.cpp \
+    ${srcdir}/../../src/messages/sl/detail/register_response.cpp \
+    ${srcdir}/../../src/messages/sl/detail/set_target.cpp \
+    ${srcdir}/../../src/messages/sl/detail/share_response.cpp \
+    ${srcdir}/../../src/messages/sl/detail/submit_share.cpp \
     ${srcdir}/../../src/messages/sv2/body.cpp \
     ${srcdir}/../../src/messages/sv2/heading.cpp \
     ${srcdir}/../../src/messages/sv2/types.cpp \
@@ -318,6 +327,7 @@ include_bitcoin_network_channels_HEADERS = \
     ${srcdir}/../../include/bitcoin/network/channels/channel_http.hpp \
     ${srcdir}/../../include/bitcoin/network/channels/channel_peer.hpp \
     ${srcdir}/../../include/bitcoin/network/channels/channel_rpc.hpp \
+    ${srcdir}/../../include/bitcoin/network/channels/channel_sl.hpp \
     ${srcdir}/../../include/bitcoin/network/channels/channel_sv2.hpp \
     ${srcdir}/../../include/bitcoin/network/channels/channels.hpp
 
@@ -419,6 +429,7 @@ include_bitcoin_network_interfaces_HEADERS = \
     ${srcdir}/../../include/bitcoin/network/interfaces/interfaces.hpp \
     ${srcdir}/../../include/bitcoin/network/interfaces/peer_broadcast.hpp \
     ${srcdir}/../../include/bitcoin/network/interfaces/peer_dispatch.hpp \
+    ${srcdir}/../../include/bitcoin/network/interfaces/sl_dispatch.hpp \
     ${srcdir}/../../include/bitcoin/network/interfaces/sv2_dispatch.hpp
 
 include_bitcoin_network_iodir = \
@@ -571,6 +582,33 @@ include_bitcoin_network_messages_rpc_enumsdir = \
 include_bitcoin_network_messages_rpc_enums_HEADERS = \
     ${srcdir}/../../include/bitcoin/network/messages/rpc/enums/grouping.hpp \
     ${srcdir}/../../include/bitcoin/network/messages/rpc/enums/version.hpp
+
+include_bitcoin_network_messages_sldir = \
+    ${includedir}/bitcoin/network/messages/sl
+
+include_bitcoin_network_messages_sl_HEADERS = \
+    ${srcdir}/../../include/bitcoin/network/messages/sl/body.hpp \
+    ${srcdir}/../../include/bitcoin/network/messages/sl/message.hpp \
+    ${srcdir}/../../include/bitcoin/network/messages/sl/registry.hpp \
+    ${srcdir}/../../include/bitcoin/network/messages/sl/sl.hpp \
+    ${srcdir}/../../include/bitcoin/network/messages/sl/types.hpp
+
+include_bitcoin_network_messages_sl_detaildir = \
+    ${includedir}/bitcoin/network/messages/sl/detail
+
+include_bitcoin_network_messages_sl_detail_HEADERS = \
+    ${srcdir}/../../include/bitcoin/network/messages/sl/detail/mining_job.hpp \
+    ${srcdir}/../../include/bitcoin/network/messages/sl/detail/register_request.hpp \
+    ${srcdir}/../../include/bitcoin/network/messages/sl/detail/register_response.hpp \
+    ${srcdir}/../../include/bitcoin/network/messages/sl/detail/set_target.hpp \
+    ${srcdir}/../../include/bitcoin/network/messages/sl/detail/share_response.hpp \
+    ${srcdir}/../../include/bitcoin/network/messages/sl/detail/submit_share.hpp
+
+include_bitcoin_network_messages_sl_enumsdir = \
+    ${includedir}/bitcoin/network/messages/sl/enums
+
+include_bitcoin_network_messages_sl_enums_HEADERS = \
+    ${srcdir}/../../include/bitcoin/network/messages/sl/enums/identifiers.hpp
 
 include_bitcoin_network_messages_sv2dir = \
     ${includedir}/bitcoin/network/messages/sv2
@@ -784,6 +822,7 @@ test_libbitcoin_network_test_SOURCES = \
     ${srcdir}/../../test/channels/channel_http.cpp \
     ${srcdir}/../../test/channels/channel_peer.cpp \
     ${srcdir}/../../test/channels/channel_rpc.cpp \
+    ${srcdir}/../../test/channels/channel_sl.cpp \
     ${srcdir}/../../test/channels/channel_sv2.cpp \
     ${srcdir}/../../test/config/address.cpp \
     ${srcdir}/../../test/config/address_type.cpp \
@@ -869,6 +908,10 @@ test_libbitcoin_network_test_SOURCES = \
     ${srcdir}/../../test/messages/rpc/publish.cpp \
     ${srcdir}/../../test/messages/rpc/size.cpp \
     ${srcdir}/../../test/messages/rpc/types.cpp \
+    ${srcdir}/../../test/messages/sl/body.cpp \
+    ${srcdir}/../../test/messages/sl/message.cpp \
+    ${srcdir}/../../test/messages/sl/registry.cpp \
+    ${srcdir}/../../test/messages/sl/types.cpp \
     ${srcdir}/../../test/messages/sv2/body.cpp \
     ${srcdir}/../../test/messages/sv2/heading.cpp \
     ${srcdir}/../../test/messages/sv2/registry.cpp \

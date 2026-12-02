@@ -100,113 +100,128 @@
     <Filter Include="include\bitcoin\network\messages\rpc\enums">
       <UniqueIdentifier>{564EB540-D6B6-425C-0000-0000000000E1}</UniqueIdentifier>
     </Filter>
-    <Filter Include="include\bitcoin\network\messages\sv2">
+    <Filter Include="include\bitcoin\network\messages\sl">
       <UniqueIdentifier>{564EB540-D6B6-425C-0000-0000000000F1}</UniqueIdentifier>
     </Filter>
-    <Filter Include="include\bitcoin\network\messages\sv2\detail">
+    <Filter Include="include\bitcoin\network\messages\sl\detail">
       <UniqueIdentifier>{564EB540-D6B6-425C-0000-000000000002}</UniqueIdentifier>
     </Filter>
-    <Filter Include="include\bitcoin\network\messages\sv2\enums">
+    <Filter Include="include\bitcoin\network\messages\sl\enums">
       <UniqueIdentifier>{564EB540-D6B6-425C-0000-000000000003}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="include\bitcoin\network\messages\sv2">
+      <UniqueIdentifier>{564EB540-D6B6-425C-0000-000000000004}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="include\bitcoin\network\messages\sv2\detail">
+      <UniqueIdentifier>{564EB540-D6B6-425C-0000-000000000005}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="include\bitcoin\network\messages\sv2\enums">
+      <UniqueIdentifier>{564EB540-D6B6-425C-0000-000000000006}</UniqueIdentifier>
     </Filter>
     <Filter Include="include\bitcoin\network\net">
-      <UniqueIdentifier>{564EB540-D6B6-425C-0000-000000000004}</UniqueIdentifier>
+      <UniqueIdentifier>{564EB540-D6B6-425C-0000-000000000007}</UniqueIdentifier>
     </Filter>
     <Filter Include="include\bitcoin\network\noise">
-      <UniqueIdentifier>{564EB540-D6B6-425C-0000-000000000005}</UniqueIdentifier>
+      <UniqueIdentifier>{564EB540-D6B6-425C-0000-000000000008}</UniqueIdentifier>
     </Filter>
     <Filter Include="include\bitcoin\network\p2ps">
-      <UniqueIdentifier>{564EB540-D6B6-425C-0000-000000000006}</UniqueIdentifier>
+      <UniqueIdentifier>{564EB540-D6B6-425C-0000-000000000009}</UniqueIdentifier>
     </Filter>
     <Filter Include="include\bitcoin\network\protocols">
-      <UniqueIdentifier>{564EB540-D6B6-425C-0000-000000000007}</UniqueIdentifier>
+      <UniqueIdentifier>{564EB540-D6B6-425C-0000-000000000010}</UniqueIdentifier>
     </Filter>
     <Filter Include="include\bitcoin\network\sessions">
-      <UniqueIdentifier>{564EB540-D6B6-425C-0000-000000000008}</UniqueIdentifier>
+      <UniqueIdentifier>{564EB540-D6B6-425C-0000-000000000011}</UniqueIdentifier>
     </Filter>
     <Filter Include="include\bitcoin\network\tls">
-      <UniqueIdentifier>{564EB540-D6B6-425C-0000-000000000009}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="include\bitcoin\network\tor">
-      <UniqueIdentifier>{564EB540-D6B6-425C-0000-000000000010}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="include\bitcoin\network\ws">
-      <UniqueIdentifier>{564EB540-D6B6-425C-0000-000000000011}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="include\bitcoin\network\zmtp">
       <UniqueIdentifier>{564EB540-D6B6-425C-0000-0000000000A2}</UniqueIdentifier>
     </Filter>
-    <Filter Include="src">
+    <Filter Include="include\bitcoin\network\tor">
       <UniqueIdentifier>{564EB540-D6B6-425C-0000-0000000000B2}</UniqueIdentifier>
     </Filter>
-    <Filter Include="src\async">
+    <Filter Include="include\bitcoin\network\ws">
       <UniqueIdentifier>{564EB540-D6B6-425C-0000-0000000000C2}</UniqueIdentifier>
     </Filter>
-    <Filter Include="src\broadcast">
+    <Filter Include="include\bitcoin\network\zmtp">
       <UniqueIdentifier>{564EB540-D6B6-425C-0000-0000000000D2}</UniqueIdentifier>
     </Filter>
-    <Filter Include="src\channels">
+    <Filter Include="src">
       <UniqueIdentifier>{564EB540-D6B6-425C-0000-0000000000E2}</UniqueIdentifier>
     </Filter>
-    <Filter Include="src\config">
+    <Filter Include="src\async">
       <UniqueIdentifier>{564EB540-D6B6-425C-0000-0000000000F2}</UniqueIdentifier>
     </Filter>
-    <Filter Include="src\io">
+    <Filter Include="src\broadcast">
       <UniqueIdentifier>{564EB540-D6B6-425C-0000-000000000003}</UniqueIdentifier>
     </Filter>
-    <Filter Include="src\log">
+    <Filter Include="src\channels">
       <UniqueIdentifier>{564EB540-D6B6-425C-0000-000000000004}</UniqueIdentifier>
     </Filter>
-    <Filter Include="src\messages">
+    <Filter Include="src\config">
       <UniqueIdentifier>{564EB540-D6B6-425C-0000-000000000005}</UniqueIdentifier>
     </Filter>
-    <Filter Include="src\messages\http">
+    <Filter Include="src\io">
       <UniqueIdentifier>{564EB540-D6B6-425C-0000-000000000006}</UniqueIdentifier>
     </Filter>
-    <Filter Include="src\messages\http\enums">
+    <Filter Include="src\log">
       <UniqueIdentifier>{564EB540-D6B6-425C-0000-000000000007}</UniqueIdentifier>
     </Filter>
-    <Filter Include="src\messages\peer">
+    <Filter Include="src\messages">
       <UniqueIdentifier>{564EB540-D6B6-425C-0000-000000000008}</UniqueIdentifier>
     </Filter>
-    <Filter Include="src\messages\peer\detail">
+    <Filter Include="src\messages\http">
       <UniqueIdentifier>{564EB540-D6B6-425C-0000-000000000009}</UniqueIdentifier>
     </Filter>
-    <Filter Include="src\messages\rpc">
+    <Filter Include="src\messages\http\enums">
       <UniqueIdentifier>{564EB540-D6B6-425C-0000-000000000010}</UniqueIdentifier>
     </Filter>
-    <Filter Include="src\messages\sv2">
+    <Filter Include="src\messages\peer">
       <UniqueIdentifier>{564EB540-D6B6-425C-0000-000000000011}</UniqueIdentifier>
     </Filter>
-    <Filter Include="src\messages\sv2\detail">
+    <Filter Include="src\messages\peer\detail">
       <UniqueIdentifier>{564EB540-D6B6-425C-0000-000000000012}</UniqueIdentifier>
     </Filter>
-    <Filter Include="src\net">
+    <Filter Include="src\messages\rpc">
       <UniqueIdentifier>{564EB540-D6B6-425C-0000-0000000000A3}</UniqueIdentifier>
     </Filter>
-    <Filter Include="src\noise">
+    <Filter Include="src\messages\sl">
       <UniqueIdentifier>{564EB540-D6B6-425C-0000-0000000000B3}</UniqueIdentifier>
     </Filter>
-    <Filter Include="src\p2ps">
+    <Filter Include="src\messages\sl\detail">
       <UniqueIdentifier>{564EB540-D6B6-425C-0000-0000000000C3}</UniqueIdentifier>
     </Filter>
-    <Filter Include="src\protocols">
+    <Filter Include="src\messages\sv2">
       <UniqueIdentifier>{564EB540-D6B6-425C-0000-0000000000D3}</UniqueIdentifier>
     </Filter>
-    <Filter Include="src\sessions">
+    <Filter Include="src\messages\sv2\detail">
       <UniqueIdentifier>{564EB540-D6B6-425C-0000-0000000000E3}</UniqueIdentifier>
     </Filter>
-    <Filter Include="src\tls">
+    <Filter Include="src\net">
       <UniqueIdentifier>{564EB540-D6B6-425C-0000-0000000000F3}</UniqueIdentifier>
     </Filter>
-    <Filter Include="src\tor">
+    <Filter Include="src\noise">
       <UniqueIdentifier>{564EB540-D6B6-425C-0000-000000000004}</UniqueIdentifier>
     </Filter>
-    <Filter Include="src\ws">
+    <Filter Include="src\p2ps">
       <UniqueIdentifier>{564EB540-D6B6-425C-0000-000000000005}</UniqueIdentifier>
     </Filter>
-    <Filter Include="src\zmtp">
+    <Filter Include="src\protocols">
       <UniqueIdentifier>{564EB540-D6B6-425C-0000-000000000006}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="src\sessions">
+      <UniqueIdentifier>{564EB540-D6B6-425C-0000-000000000007}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="src\tls">
+      <UniqueIdentifier>{564EB540-D6B6-425C-0000-000000000008}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="src\tor">
+      <UniqueIdentifier>{564EB540-D6B6-425C-0000-000000000009}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="src\ws">
+      <UniqueIdentifier>{564EB540-D6B6-425C-0000-000000000010}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="src\zmtp">
+      <UniqueIdentifier>{564EB540-D6B6-425C-0000-000000000011}</UniqueIdentifier>
     </Filter>
   </ItemGroup>
   <ItemGroup>
@@ -232,6 +247,9 @@
       <Filter>src\channels</Filter>
     </ClCompile>
     <ClCompile Include="..\..\..\..\src\channels\channel_peer.cpp">
+      <Filter>src\channels</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\..\..\src\channels\channel_sl.cpp">
       <Filter>src\channels</Filter>
     </ClCompile>
     <ClCompile Include="..\..\..\..\src\channels\channel_sv2.cpp">
@@ -479,6 +497,30 @@
     </ClCompile>
     <ClCompile Include="..\..\..\..\src\messages\rpc\size.cpp">
       <Filter>src\messages\rpc</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\..\..\src\messages\sl\body.cpp">
+      <Filter>src\messages\sl</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\..\..\src\messages\sl\detail\mining_job.cpp">
+      <Filter>src\messages\sl\detail</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\..\..\src\messages\sl\detail\register_request.cpp">
+      <Filter>src\messages\sl\detail</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\..\..\src\messages\sl\detail\register_response.cpp">
+      <Filter>src\messages\sl\detail</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\..\..\src\messages\sl\detail\set_target.cpp">
+      <Filter>src\messages\sl\detail</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\..\..\src\messages\sl\detail\share_response.cpp">
+      <Filter>src\messages\sl\detail</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\..\..\src\messages\sl\detail\submit_share.cpp">
+      <Filter>src\messages\sl\detail</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\..\..\src\messages\sl\types.cpp">
+      <Filter>src\messages\sl</Filter>
     </ClCompile>
     <ClCompile Include="..\..\..\..\src\messages\sv2\body.cpp">
       <Filter>src\messages\sv2</Filter>
@@ -854,6 +896,9 @@
     <ClInclude Include="..\..\..\..\include\bitcoin\network\channels\channel_rpc.hpp">
       <Filter>include\bitcoin\network\channels</Filter>
     </ClInclude>
+    <ClInclude Include="..\..\..\..\include\bitcoin\network\channels\channel_sl.hpp">
+      <Filter>include\bitcoin\network\channels</Filter>
+    </ClInclude>
     <ClInclude Include="..\..\..\..\include\bitcoin\network\channels\channel_sv2.hpp">
       <Filter>include\bitcoin\network\channels</Filter>
     </ClInclude>
@@ -900,6 +945,9 @@
       <Filter>include\bitcoin\network\interfaces</Filter>
     </ClInclude>
     <ClInclude Include="..\..\..\..\include\bitcoin\network\interfaces\peer_dispatch.hpp">
+      <Filter>include\bitcoin\network\interfaces</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\..\..\include\bitcoin\network\interfaces\sl_dispatch.hpp">
       <Filter>include\bitcoin\network\interfaces</Filter>
     </ClInclude>
     <ClInclude Include="..\..\..\..\include\bitcoin\network\interfaces\sv2_dispatch.hpp">
@@ -1210,6 +1258,42 @@
     </ClInclude>
     <ClInclude Include="..\..\..\..\include\bitcoin\network\messages\rpc\types.hpp">
       <Filter>include\bitcoin\network\messages\rpc</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\..\..\include\bitcoin\network\messages\sl\body.hpp">
+      <Filter>include\bitcoin\network\messages\sl</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\..\..\include\bitcoin\network\messages\sl\detail\mining_job.hpp">
+      <Filter>include\bitcoin\network\messages\sl\detail</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\..\..\include\bitcoin\network\messages\sl\detail\register_request.hpp">
+      <Filter>include\bitcoin\network\messages\sl\detail</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\..\..\include\bitcoin\network\messages\sl\detail\register_response.hpp">
+      <Filter>include\bitcoin\network\messages\sl\detail</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\..\..\include\bitcoin\network\messages\sl\detail\set_target.hpp">
+      <Filter>include\bitcoin\network\messages\sl\detail</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\..\..\include\bitcoin\network\messages\sl\detail\share_response.hpp">
+      <Filter>include\bitcoin\network\messages\sl\detail</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\..\..\include\bitcoin\network\messages\sl\detail\submit_share.hpp">
+      <Filter>include\bitcoin\network\messages\sl\detail</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\..\..\include\bitcoin\network\messages\sl\enums\identifiers.hpp">
+      <Filter>include\bitcoin\network\messages\sl\enums</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\..\..\include\bitcoin\network\messages\sl\message.hpp">
+      <Filter>include\bitcoin\network\messages\sl</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\..\..\include\bitcoin\network\messages\sl\registry.hpp">
+      <Filter>include\bitcoin\network\messages\sl</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\..\..\include\bitcoin\network\messages\sl\sl.hpp">
+      <Filter>include\bitcoin\network\messages\sl</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\..\..\include\bitcoin\network\messages\sl\types.hpp">
+      <Filter>include\bitcoin\network\messages\sl</Filter>
     </ClInclude>
     <ClInclude Include="..\..\..\..\include\bitcoin\network\messages\sv2\body.hpp">
       <Filter>include\bitcoin\network\messages\sv2</Filter>

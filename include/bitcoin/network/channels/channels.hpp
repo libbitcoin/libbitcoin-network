@@ -23,6 +23,7 @@
 #include <bitcoin/network/channels/channel_http.hpp>
 #include <bitcoin/network/channels/channel_peer.hpp>
 #include <bitcoin/network/channels/channel_rpc.hpp>
+#include <bitcoin/network/channels/channel_sl.hpp>
 #include <bitcoin/network/channels/channel_sv2.hpp>
 
 #endif
