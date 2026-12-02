@@ -50,7 +50,6 @@ src_libbitcoin_network_la_LIBADD = \
 src_libbitcoin_network_la_SOURCES = \
     ${srcdir}/../../src/define.cpp \
     ${srcdir}/../../src/error.cpp \
-    ${srcdir}/../../src/memory.cpp \
     ${srcdir}/../../src/net.cpp \
     ${srcdir}/../../src/settings.cpp \
     ${srcdir}/../../src/async/thread.cpp \
@@ -277,7 +276,6 @@ include_bitcoin_network_HEADERS = \
     ${srcdir}/../../include/bitcoin/network/define.hpp \
     ${srcdir}/../../include/bitcoin/network/error.hpp \
     ${srcdir}/../../include/bitcoin/network/have.hpp \
-    ${srcdir}/../../include/bitcoin/network/memory.hpp \
     ${srcdir}/../../include/bitcoin/network/net.hpp \
     ${srcdir}/../../include/bitcoin/network/preprocessor.hpp \
     ${srcdir}/../../include/bitcoin/network/settings.hpp \
@@ -798,7 +796,6 @@ test_libbitcoin_network_test_LDADD = \
 test_libbitcoin_network_test_SOURCES = \
     ${srcdir}/../../test/error.cpp \
     ${srcdir}/../../test/main.cpp \
-    ${srcdir}/../../test/memory.cpp \
     ${srcdir}/../../test/net.cpp \
     ${srcdir}/../../test/settings.cpp \
     ${srcdir}/../../test/test.cpp \
