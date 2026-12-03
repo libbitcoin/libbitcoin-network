@@ -42,7 +42,22 @@ static code reject(response& out, const request_header& request,
     return reason;
 }
 
-code accept(response& out, const request_header& request) NOEXCEPT
+// Subprotocols are compared exactly, in any of the offering fields.
+static bool is_offered(const request_header& request,
+    const std::string_view& protocol) NOEXCEPT
+{
+    return std::ranges::any_of(request, [&](const auto& entry) NOEXCEPT
+    {
+        if (entry.id != field::sec_websocket_protocol)
+            return false;
+
+        const auto offers = split(entry.value, { "," }, http_whitespace);
+        return std::ranges::find(offers, protocol) != offers.end();
+    });
+}
+
+code accept(response& out, const request_header& request,
+    const std::string_view& protocol) NOEXCEPT
 {
     if (request.version() != version_1_1)
         return reject(out, request, error::bad_http_version);
@@ -94,6 +109,9 @@ code accept(response& out, const request_header& request) NOEXCEPT
     out.set(field::upgrade, "websocket");
     out.set(field::connection, "Upgrade");
     out.set(field::sec_websocket_accept, to_websocket_accept(request));
+    if (!protocol.empty() && is_offered(request, protocol))
+        out.set(field::sec_websocket_protocol, protocol);
+
     return error::success;
 }
 

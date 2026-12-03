@@ -37,12 +37,14 @@ typename set_target::cptr set_target::deserialize(
     if (!read_hash(out.target, source, 0))
         return {};
 
+    out.target_id = source.get<uint8_t>(0);
     return to_shared(std::move(out));
 }
 
 void set_target::serialize(capnp::struct_builder& sink) const NOEXCEPT
 {
     write_hash(sink, 0, target);
+    sink.set<uint8_t>(0, target_id);
 }
 
 } // namespace sl

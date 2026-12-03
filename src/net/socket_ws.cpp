@@ -76,13 +76,14 @@ void socket::do_ws_write(const io::const_buffer& in, bool binary,
 // ----------------------------------------------------------------------------
 
 // The response is written before the upgrade (or refusal) is returned.
-code socket::accept_websocket(const http::request& request) NOEXCEPT
+code socket::accept_websocket(const http::request& request,
+    const std::string_view& protocol) NOEXCEPT
 {
     BC_ASSERT(stranded());
     BC_ASSERT(!websocket());
 
     ws::response response{};
-    const auto ec = ws::accept(response, request.base());
+    const auto ec = ws::accept(response, request.base(), protocol);
 
     http::serializer<false, http::string_body> serializer{ response };
     data_chunk bytes{};

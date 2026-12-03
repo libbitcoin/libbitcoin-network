@@ -156,7 +156,7 @@ void channel_http::handle_receive(const code& ec, size_t LOG_ONLY(bytes),
 
         // Accept sends 101 and switches socket to ws framing.
         // Don't dispatch upgrade request, accept and restart.
-        if (const auto code = accept_websocket(*request))
+        if (const auto code = accept_websocket(*request, subprotocol()))
         {
             stop(code);
             return;
@@ -286,6 +286,11 @@ body::value_type channel_http::default_body() const NOEXCEPT
     body::value_type value{};
     value = json_value{};
     return value;
+}
+
+std::string_view channel_http::subprotocol() const NOEXCEPT
+{
+    return {};
 }
 
 bool channel_http::lax_params() const NOEXCEPT

@@ -669,4 +669,26 @@ BC_AUTO_TEST_CASE(utilities__contains_origin__portless_ipv6_any_port__true)
     BC_REQUIRE(contains_origin({ "[::1]" }, "http://[::1]:8780", 42));
 }
 
+// escape_agent
+
+BC_AUTO_TEST_CASE(utilities__escape_agent__visible_ascii__unchanged)
+{
+    BC_REQUIRE_EQUAL(escape_agent("/Satoshi:27.0.0/"), "/Satoshi:27.0.0/");
+}
+
+BC_AUTO_TEST_CASE(utilities__escape_agent__whitespace_control_and_non_ascii__escaped)
+{
+    BC_REQUIRE_EQUAL(escape_agent("a b\tc\x01" "d\xc3\xa9"), "a*b*c*d**");
+}
+
+BC_AUTO_TEST_CASE(utilities__escape_agent__escape_and_delete__escaped)
+{
+    BC_REQUIRE_EQUAL(escape_agent("\x1b[31m\x7f"), "*[31m*");
+}
+
+BC_AUTO_TEST_CASE(utilities__escape_agent__empty__empty)
+{
+    BC_REQUIRE(escape_agent({}).empty());
+}
+
 BC_AUTO_TEST_SUITE_END()

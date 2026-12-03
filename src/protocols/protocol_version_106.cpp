@@ -20,6 +20,7 @@
 
 #include <chrono>
 #include <bitcoin/network/channels/channels.hpp>
+#include <bitcoin/network/config/config.hpp>
 #include <bitcoin/network/define.hpp>
 #include <bitcoin/network/log/log.hpp>
 #include <bitcoin/network/messages/messages.hpp>
@@ -278,17 +279,6 @@ minutes protocol_version_106::to_deviation(uint64_t timestamp) NOEXCEPT
     return std::chrono::duration_cast<minutes>(time - now);
 }
 
-static std::string escape_user_agent(const std::string& in) NOEXCEPT
-{
-    std::string out(in.size(), '*');
-    std::transform(in.begin(), in.end(), out.begin(), [](char c) NOEXCEPT
-    {
-        return is_ascii_character(c) && !is_ascii_whitespace(c) ? c : '*';
-    });
-
-    return out;
-}
-
 bool protocol_version_106::handle_receive_version(const code& ec,
     const version::cptr& message) NOEXCEPT
 {
@@ -308,7 +298,7 @@ bool protocol_version_106::handle_receive_version(const code& ec,
         return false;
     }
 
-    const auto user_agent = escape_user_agent(message->user_agent);
+    const auto user_agent = config::escape_agent(message->user_agent);
 
     // Filter out user agent spam.
     ////user_agent = system::replace_copy(user_agent,
@@ -365,7 +355,11 @@ bool protocol_version_106::handle_receive_version(const code& ec,
 
     const auto version = std::min(message->value, maximum_version_);
     set_negotiated_version(version);
-    set_peer_version(message);
+
+    // The peer version is retained with its user agent escaped.
+    auto retained = *message;
+    retained.user_agent = user_agent;
+    set_peer_version(to_shared(std::move(retained)));
 
     ////LOGP("Negotiated protocol version (" << version << ") "
     ////    << "for [" << opposite() << "].");

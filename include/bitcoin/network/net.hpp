@@ -62,6 +62,9 @@ public:
     /// Totals of closed peer channels, with the active identifiers.
     struct totals
     {
+        typedef std::shared_ptr<const totals> cptr;
+        typedef std::function<void(const code&, const cptr&)> handler;
+
         using counters = messages::peer::registry::counters_t;
 
         uint64_t sent{};
@@ -72,8 +75,6 @@ public:
         counters messages_sent_by_message{};
         counters messages_received_by_message{};
     };
-
-    typedef std::function<void(const code&, const totals&)> totals_handler;
     
     /// Constructors.
     /// -----------------------------------------------------------------------
@@ -216,7 +217,7 @@ public:
     virtual size_t reserved_count() const NOEXCEPT;
 
     /// Get the closed channel byte totals with the active channel identifiers.
-    virtual void fetch_totals(totals_handler&& handler) NOEXCEPT;
+    virtual void fetch_totals(totals::handler&& handler) NOEXCEPT;
 
     /// Get the number of channels.
     virtual size_t channel_count() const NOEXCEPT;
@@ -422,7 +423,7 @@ private:
     void do_seed() NOEXCEPT;
 
     // P2P diagnostic accumulators.    
-    void do_fetch_totals(const totals_handler& handler) NOEXCEPT;
+    void do_fetch_totals(const totals::handler& handler) NOEXCEPT;
 
     // These are thread safe.
     const settings& settings_;

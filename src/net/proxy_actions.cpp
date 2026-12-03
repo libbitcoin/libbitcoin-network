@@ -590,7 +590,7 @@ void proxy::do_downgrade_read(const ref<http::request>& request,
         return;
     }
 
-    // Sl messages are length prefixed, so they stream into the sl body.
+    // Sl messages are self-delimiting, so they stream into the sl body.
     if (in.body().contains<http::sl_value>())
     {
         in.body().get<http::sl_value>().exact = false;

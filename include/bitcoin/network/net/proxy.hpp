@@ -138,8 +138,10 @@ protected:
     proxy(const socket::ptr& socket, uint32_t rate_limit,
         size_t maximum_backlog) NOEXCEPT;
 
-    /// Accept a websocket upgrade request (requires strand).
-    code accept_websocket(const http::request& request) NOEXCEPT;
+    /// Accept a websocket upgrade request, selecting the protocol if offered
+    /// (requires strand).
+    code accept_websocket(const http::request& request,
+        const std::string_view& protocol={}) NOEXCEPT;
 
     /// Stranded event, allows timer reset.
     virtual void reading() NOEXCEPT;

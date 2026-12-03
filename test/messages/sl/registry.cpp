@@ -28,6 +28,7 @@ static set_target targeted()
 {
     set_target message{};
     message.target = base16_array("0000000000000000000000000000000000000000000000000000000000000100");
+    message.target_id = 7u;
     return message;
 }
 
@@ -73,17 +74,17 @@ BC_AUTO_TEST_CASE(sl_registry__to_any__null_hash__empty)
 
 BC_AUTO_TEST_CASE(sl_registry__to_frame__unknown__null)
 {
-    BC_REQUIRE(!registry::to_frame(registry::unknown, network::rpc::any_t{ to_shared(set_target{}) }, false));
+    BC_REQUIRE(!registry::to_frame(registry::unknown, network::rpc::any_t{ to_shared(set_target{}) }));
 }
 
 BC_AUTO_TEST_CASE(sl_registry__to_frame__other_message_type__null)
 {
-    BC_REQUIRE(!registry::to_frame(registry::index_of<mining_job>(), network::rpc::any_t{ to_shared(set_target{}) }, false));
+    BC_REQUIRE(!registry::to_frame(registry::index_of<mining_job>(), network::rpc::any_t{ to_shared(set_target{}) }));
 }
 
-BC_AUTO_TEST_CASE(sl_registry__to_frame__prefixed__expected)
+BC_AUTO_TEST_CASE(sl_registry__to_frame__registered__expected)
 {
-    const auto frame = registry::to_frame(registry::index_of<set_target>(), network::rpc::any_t{ to_shared(targeted()) }, true);
+    const auto frame = registry::to_frame(registry::index_of<set_target>(), network::rpc::any_t{ to_shared(targeted()) });
     BC_REQUIRE(frame);
     BC_REQUIRE_EQUAL(*frame, vectors::set_target);
 }
@@ -91,13 +92,13 @@ BC_AUTO_TEST_CASE(sl_registry__to_frame__prefixed__expected)
 BC_AUTO_TEST_CASE(sl_registry__to_frame_data__unknown__false)
 {
     data_chunk data(64, 0x00);
-    BC_REQUIRE(!registry::to_frame(registry::unknown, network::rpc::any_t{ to_shared(set_target{}) }, false, data_slab{ data }));
+    BC_REQUIRE(!registry::to_frame(registry::unknown, network::rpc::any_t{ to_shared(set_target{}) }, data_slab{ data }));
 }
 
-BC_AUTO_TEST_CASE(sl_registry__to_frame_data__prefixed__expected)
+BC_AUTO_TEST_CASE(sl_registry__to_frame_data__registered__expected)
 {
     data_chunk data(vectors::set_target.size(), 0xff);
-    BC_REQUIRE(registry::to_frame(registry::index_of<set_target>(), network::rpc::any_t{ to_shared(targeted()) }, true, data_slab{ data }));
+    BC_REQUIRE(registry::to_frame(registry::index_of<set_target>(), network::rpc::any_t{ to_shared(targeted()) }, data_slab{ data }));
     BC_REQUIRE_EQUAL(data, vectors::set_target);
 }
 

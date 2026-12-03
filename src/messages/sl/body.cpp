@@ -34,9 +34,9 @@ BC_PUSH_WARNING(NO_POINTER_ARITHMETIC)
 
 // sl::body::reader
 // ----------------------------------------------------------------------------
-// Reader parses at most one message per read, taking the prefix and then the
-// message once each is buffered whole by caller. Fault member carries parse
-// failure detail (returned code is generic).
+// Reader parses at most one message per read, sized by its segment table, once
+// buffered whole by caller. Fault member carries parse failure detail
+// (returned code is generic).
 
 static size_t set_fault(frame& value, const code& fault,
     code& ec) NOEXCEPT
@@ -48,8 +48,6 @@ static size_t set_fault(frame& value, const code& fault,
 
 void body::reader::init(const http::length_type&, code& ec) NOEXCEPT
 {
-    need_ = value_.exact ? zero : prefix;
-    headed_ = value_.exact;
     done_ = false;
     value_.fault = error::success;
     value_.identifier = {};
@@ -63,7 +61,8 @@ bool body::reader::accept(const std::span<const uint8_t>& stream,
     code& ec) NOEXCEPT
 {
     const capnp::message message{ stream };
-    if (!message || message.size() != stream.size())
+    if (!message || message.segments() != one ||
+        message.size() != stream.size())
     {
         set_fault(value_, error::invalid_message, ec);
         return false;
@@ -82,54 +81,35 @@ bool body::reader::accept(const std::span<const uint8_t>& stream,
         return false;
     }
 
-    need_ = zero;
     done_ = true;
     return true;
 }
 
 size_t body::reader::put(const buffer_type& buffer, code& ec) NOEXCEPT
 {
-    auto data = pointer_cast<const uint8_t>(buffer.data());
-    auto size = buffer.size();
-    size_t used{};
+    const auto data = pointer_cast<const uint8_t>(buffer.data());
+    const auto size = buffer.size();
     ec = {};
 
-    if (value_.exact)
-    {
-        if (is_zero(size))
-            return zero;
+    size_t length{};
+    if (!capnp::message::stream_size(length, { data, size }))
+        return set_fault(value_, error::invalid_heading, ec);
 
-        if (size > value_.maximum)
-            return set_fault(value_, error::oversized_payload, ec);
+    if (is_zero(length))
+        return value_.exact && !is_zero(size) ?
+            set_fault(value_, error::invalid_heading, ec) : zero;
 
-        return accept({ data, size }, ec) ? size : zero;
-    }
+    if (length > value_.maximum)
+        return set_fault(value_, error::oversized_payload, ec);
 
-    if (!headed_)
-    {
-        if (size < prefix)
-            return zero;
-
-        const auto length = unsafe_from_big_endian<uint32_t>(data);
-        if (is_zero(length))
-            return set_fault(value_, error::invalid_heading, ec);
-
-        if (length > value_.maximum)
-            return set_fault(value_, error::oversized_payload, ec);
-
-        used = prefix;
-        data = std::next(data, used);
-        size -= used;
-        headed_ = true;
-        need_ = length;
-    }
+    if (value_.exact && size != length)
+        return set_fault(value_, error::invalid_heading, ec);
 
     // The message is parsed in place (buffered by the caller).
-    if (size < need_)
-        return used;
+    if (size < length)
+        return zero;
 
-    const auto length = need_;
-    return accept({ data, length }, ec) ? used + length : zero;
+    return accept({ data, length }, ec) ? length : zero;
 }
 
 void body::reader::finish(code& ec) NOEXCEPT
@@ -145,22 +125,20 @@ bool body::reader::done() const NOEXCEPT
 
 // sl::body::writer
 // ----------------------------------------------------------------------------
-// Writer translates typed message to its capnp stream, prefixed unless exact,
-// in retained buffer when stream is sized and fits within its bound.
+// Writer translates typed message to its capnp stream, in retained buffer when
+// stream is sized and fits within its bound.
 
 void body::writer::init(code& ec) NOEXCEPT
 {
     done_ = false;
-    const auto prefixed = !value_.exact;
-    const auto head = prefixed ? prefix : zero;
-    const auto size = ceilinged_add(head, value_.size);
-    if (!is_zero(value_.size) && !is_null(value_.buffer) && size <=
+    const auto size = value_.size;
+    if (!is_zero(size) && !is_null(value_.buffer) && size <=
         floored_subtract(value_.buffer->max_size(), value_.buffer->size()))
     {
         const auto data = pointer_cast<uint8_t>(
             value_.buffer->prepare(size).data());
 
-        if (!registry::to_frame(value_.index, value_.message, prefixed,
+        if (!registry::to_frame(value_.index, value_.message,
             { data, std::next(data, size) }))
         {
             ec = error::to_http_code(error::http_error_t::bad_value);
@@ -172,7 +150,7 @@ void body::writer::init(code& ec) NOEXCEPT
         return;
     }
 
-    value_.data = registry::to_frame(value_.index, value_.message, prefixed);
+    value_.data = registry::to_frame(value_.index, value_.message);
     if (!value_.data)
     {
         ec = error::to_http_code(error::http_error_t::bad_value);

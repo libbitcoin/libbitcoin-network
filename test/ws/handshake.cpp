@@ -53,6 +53,62 @@ BC_AUTO_TEST_CASE(handshake__accept__token_lists__switching_protocols)
     BC_REQUIRE(response.result() == status::switching_protocols);
 }
 
+BC_AUTO_TEST_CASE(handshake__accept__no_protocol__no_subprotocol)
+{
+    auto request = make_request();
+    request.set(field::sec_websocket_protocol, "stratum-local");
+    ws::response response{};
+    BC_REQUIRE_EQUAL(ws::accept(response, request), error::success);
+    BC_REQUIRE(response.result() == status::switching_protocols);
+    BC_REQUIRE(response.find(field::sec_websocket_protocol) == response.end());
+}
+
+BC_AUTO_TEST_CASE(handshake__accept__protocol_not_offered__no_subprotocol)
+{
+    ws::response response{};
+    BC_REQUIRE_EQUAL(ws::accept(response, make_request(), "stratum-local"), error::success);
+    BC_REQUIRE(response.result() == status::switching_protocols);
+    BC_REQUIRE(response.find(field::sec_websocket_protocol) == response.end());
+}
+
+BC_AUTO_TEST_CASE(handshake__accept__protocol_offered__subprotocol)
+{
+    auto request = make_request();
+    request.set(field::sec_websocket_protocol, "stratum-local");
+    ws::response response{};
+    BC_REQUIRE_EQUAL(ws::accept(response, request, "stratum-local"), error::success);
+    BC_REQUIRE(response.result() == status::switching_protocols);
+    BC_REQUIRE_EQUAL(response[field::sec_websocket_protocol], "stratum-local");
+}
+
+BC_AUTO_TEST_CASE(handshake__accept__protocol_in_list__subprotocol)
+{
+    auto request = make_request();
+    request.set(field::sec_websocket_protocol, "chat,  stratum-local ,superchat");
+    ws::response response{};
+    BC_REQUIRE_EQUAL(ws::accept(response, request, "stratum-local"), error::success);
+    BC_REQUIRE_EQUAL(response[field::sec_websocket_protocol], "stratum-local");
+}
+
+BC_AUTO_TEST_CASE(handshake__accept__protocol_in_repeated_field__subprotocol)
+{
+    auto request = make_request();
+    request.set(field::sec_websocket_protocol, "chat");
+    request.insert(field::sec_websocket_protocol, "stratum-local");
+    ws::response response{};
+    BC_REQUIRE_EQUAL(ws::accept(response, request, "stratum-local"), error::success);
+    BC_REQUIRE_EQUAL(response[field::sec_websocket_protocol], "stratum-local");
+}
+
+BC_AUTO_TEST_CASE(handshake__accept__protocol_differs_in_case__no_subprotocol)
+{
+    auto request = make_request();
+    request.set(field::sec_websocket_protocol, "Stratum-Local");
+    ws::response response{};
+    BC_REQUIRE_EQUAL(ws::accept(response, request, "stratum-local"), error::success);
+    BC_REQUIRE(response.find(field::sec_websocket_protocol) == response.end());
+}
+
 BC_AUTO_TEST_CASE(handshake__accept__http_1_0__bad_http_version)
 {
     auto request = make_request();

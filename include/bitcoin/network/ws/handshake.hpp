@@ -34,7 +34,9 @@ using response = http::message<false, http::string_body>;
 /// Validate websocket upgrade request (rfc6455, version 13)
 /// and set response: switching protocols on success, otherwise
 /// error status (with reason as body, or supported version).
-BCT_API code accept(response& out, const http::request_header& request) NOEXCEPT;
+/// The protocol, if not empty, is selected if offered by the request.
+BCT_API code accept(response& out, const http::request_header& request,
+    const std::string_view& protocol={}) NOEXCEPT;
 
 } // namespace ws
 } // namespace network

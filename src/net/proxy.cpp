@@ -301,9 +301,10 @@ bool proxy::detected() const NOEXCEPT
     return socket_->detected();
 }
 
-code proxy::accept_websocket(const http::request& request) NOEXCEPT
+code proxy::accept_websocket(const http::request& request,
+    const std::string_view& protocol) NOEXCEPT
 {
-    return socket_->accept_websocket(request);
+    return socket_->accept_websocket(request, protocol);
 }
 
 uint64_t proxy::received() const NOEXCEPT

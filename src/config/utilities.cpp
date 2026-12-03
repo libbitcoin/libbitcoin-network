@@ -103,6 +103,18 @@ bool contains_origin(const system::string_list& names,
     }
 }
 
+std::string escape_agent(const std::string& agent) NOEXCEPT
+{
+    std::string out(agent.size(), '*');
+    std::transform(agent.begin(), agent.end(), out.begin(), [](char c) NOEXCEPT
+    {
+        const auto byte = system::to_unsigned(c);
+        return byte > 0x20 && byte < 0x7f ? c : '*';
+    });
+
+    return out;
+}
+
 } // namespace config
 } // namespace network
 } // namespace libbitcoin

@@ -129,6 +129,9 @@ protected:
     /// Override to set the preselected reader body.
     virtual http::body::value_type default_body() const NOEXCEPT;
 
+    /// Override to select a websocket subprotocol when offered.
+    virtual std::string_view subprotocol() const NOEXCEPT;
+
     /// Override to tolerate json-rpc single value params (electrum laxness).
     virtual bool lax_params() const NOEXCEPT;
 

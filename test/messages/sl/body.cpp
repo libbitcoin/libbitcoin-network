@@ -26,12 +26,6 @@ using namespace network::messages::sl;
 
 constexpr size_t maximum = 1024 * 1024;
 
-// The message of a framed vector (without its prefix).
-static data_chunk unprefixed(const data_chunk& framed)
-{
-    return { std::next(framed.begin(), body::prefix), framed.end() };
-}
-
 // Capnp stream of a message with the discriminant and member.
 static data_chunk envelope(uint16_t identifier, const data_chunk& target)
 {
@@ -40,12 +34,6 @@ static data_chunk envelope(uint16_t identifier, const data_chunk& target)
     root.set<uint16_t>(discriminant, identifier);
     root.init_struct(member, 0, 1).set_data(0, target);
     return builder.stream();
-}
-
-static data_chunk framed(const data_chunk& stream)
-{
-    const auto size = possible_narrow_cast<uint32_t>(stream.size());
-    return splice(to_big_endian(size), stream);
 }
 
 static size_t put(body::reader& reader, const data_chunk& data, code& ec)
@@ -61,13 +49,20 @@ static frame stamped(size_t limit, bool exact)
     return value;
 }
 
-static frame written(const set_target& message, bool exact)
+static frame written(const set_target& message)
 {
     frame value{};
     value.message = network::rpc::any_t{ to_shared(message) };
     value.index = registry::index_of<set_target>();
-    value.exact = exact;
     return value;
+}
+
+static set_target targeted()
+{
+    set_target message{};
+    message.target = base16_array("0000000000000000000000000000000000000000000000000000000000000100");
+    message.target_id = 7u;
+    return message;
 }
 
 static data_chunk bytes(const body::writer::out_buffer& out)
@@ -78,7 +73,7 @@ static data_chunk bytes(const body::writer::out_buffer& out)
 
 // reader (stream)
 
-BC_AUTO_TEST_CASE(sl_body__reader__whole_frame__done)
+BC_AUTO_TEST_CASE(sl_body__reader__whole_message__done)
 {
     auto value = stamped(maximum, false);
     body::reader reader{ value };
@@ -95,7 +90,7 @@ BC_AUTO_TEST_CASE(sl_body__reader__whole_frame__done)
     BC_REQUIRE(value.payload.get<const set_target>());
 }
 
-BC_AUTO_TEST_CASE(sl_body__reader__partial_prefix__none_used)
+BC_AUTO_TEST_CASE(sl_body__reader__partial_segment_table__none_used)
 {
     auto value = stamped(maximum, false);
     body::reader reader{ value };
@@ -110,32 +105,45 @@ BC_AUTO_TEST_CASE(sl_body__reader__partial_prefix__none_used)
     BC_REQUIRE(finished);
 }
 
-BC_AUTO_TEST_CASE(sl_body__reader__partial_message__prefix_used_then_message)
+BC_AUTO_TEST_CASE(sl_body__reader__partial_message__none_used_then_message)
 {
     const data_chunk head{ vectors::set_target.begin(), std::next(vectors::set_target.begin(), 10) };
-    const data_chunk tail{ std::next(vectors::set_target.begin(), body::prefix), vectors::set_target.end() };
     auto value = stamped(maximum, false);
     body::reader reader{ value };
     code ec{};
     reader.init({}, ec);
     const auto first = put(reader, head, ec);
     const auto done_first = reader.done();
-    const auto second = put(reader, tail, ec);
+    const auto second = put(reader, vectors::set_target, ec);
     BC_REQUIRE(!ec);
-    BC_REQUIRE_EQUAL(first, body::prefix);
+    BC_REQUIRE_EQUAL(first, 0u);
     BC_REQUIRE(!done_first);
-    BC_REQUIRE_EQUAL(second, tail.size());
+    BC_REQUIRE_EQUAL(second, vectors::set_target.size());
     BC_REQUIRE(reader.done());
     BC_REQUIRE(value.payload.get<const set_target>());
 }
 
-BC_AUTO_TEST_CASE(sl_body__reader__zero_length__invalid_heading)
+BC_AUTO_TEST_CASE(sl_body__reader__trailing_bytes__message_used)
+{
+    const auto data = splice(vectors::set_target, base16_chunk("0000000000000000"));
+    auto value = stamped(maximum, false);
+    body::reader reader{ value };
+    code ec{};
+    reader.init({}, ec);
+    const auto used = put(reader, data, ec);
+    BC_REQUIRE(!ec);
+    BC_REQUIRE(reader.done());
+    BC_REQUIRE_EQUAL(used, vectors::set_target.size());
+    BC_REQUIRE(value.payload.get<const set_target>());
+}
+
+BC_AUTO_TEST_CASE(sl_body__reader__excess_segments__invalid_heading)
 {
     auto value = stamped(maximum, false);
     body::reader reader{ value };
     code ec{};
     reader.init({}, ec);
-    const auto used = put(reader, base16_chunk("00000000"), ec);
+    const auto used = put(reader, base16_chunk("0002000000000000"), ec);
     BC_REQUIRE(ec);
     BC_REQUIRE_EQUAL(used, 0u);
     BC_REQUIRE_EQUAL(value.fault, network::error::invalid_heading);
@@ -153,26 +161,13 @@ BC_AUTO_TEST_CASE(sl_body__reader__length_exceeds_maximum__oversized)
     BC_REQUIRE_EQUAL(value.fault, network::error::oversized_payload);
 }
 
-BC_AUTO_TEST_CASE(sl_body__reader__trailing_word__invalid_message)
-{
-    const auto stream = splice(unprefixed(vectors::set_target), base16_chunk("0000000000000000"));
-    auto value = stamped(maximum, false);
-    body::reader reader{ value };
-    code ec{};
-    reader.init({}, ec);
-    const auto used = put(reader, framed(stream), ec);
-    BC_REQUIRE(ec);
-    BC_REQUIRE_EQUAL(used, 0u);
-    BC_REQUIRE_EQUAL(value.fault, network::error::invalid_message);
-}
-
-BC_AUTO_TEST_CASE(sl_body__reader__malformed_stream__invalid_message)
+BC_AUTO_TEST_CASE(sl_body__reader__multiple_segments__invalid_message)
 {
     auto value = stamped(maximum, false);
     body::reader reader{ value };
     code ec{};
     reader.init({}, ec);
-    const auto used = put(reader, framed(base16_chunk("0500000000000000")), ec);
+    const auto used = put(reader, base16_chunk("0100000001000000010000000000000000000000000000000000000000000000"), ec);
     BC_REQUIRE(ec);
     BC_REQUIRE_EQUAL(used, 0u);
     BC_REQUIRE_EQUAL(value.fault, network::error::invalid_message);
@@ -184,7 +179,7 @@ BC_AUTO_TEST_CASE(sl_body__reader__faulted_envelope__invalid_message)
     body::reader reader{ value };
     code ec{};
     reader.init({}, ec);
-    const auto used = put(reader, framed(base16_chunk("00000000010000000300000000000000")), ec);
+    const auto used = put(reader, base16_chunk("00000000010000000300000000000000"), ec);
     BC_REQUIRE(ec);
     BC_REQUIRE_EQUAL(used, 0u);
     BC_REQUIRE_EQUAL(value.fault, network::error::invalid_message);
@@ -196,7 +191,7 @@ BC_AUTO_TEST_CASE(sl_body__reader__invalid_member__invalid_message)
     body::reader reader{ value };
     code ec{};
     reader.init({}, ec);
-    const auto used = put(reader, framed(envelope(identifiers::set_target, data_chunk(31, 0x00))), ec);
+    const auto used = put(reader, envelope(identifiers::set_target, data_chunk(31, 0x00)), ec);
     BC_REQUIRE(ec);
     BC_REQUIRE_EQUAL(used, 0u);
     BC_REQUIRE_EQUAL(value.fault, network::error::invalid_message);
@@ -209,10 +204,10 @@ BC_AUTO_TEST_CASE(sl_body__reader__unknown_discriminant__done_unregistered)
     body::reader reader{ value };
     code ec{};
     reader.init({}, ec);
-    const auto used = put(reader, framed(stream), ec);
+    const auto used = put(reader, stream, ec);
     BC_REQUIRE(!ec);
     BC_REQUIRE(reader.done());
-    BC_REQUIRE_EQUAL(used, stream.size() + body::prefix);
+    BC_REQUIRE_EQUAL(used, stream.size());
     BC_REQUIRE_EQUAL(value.identifier, 9u);
     BC_REQUIRE_EQUAL(value.index, registry::unknown);
     BC_REQUIRE(!value.payload);
@@ -220,17 +215,16 @@ BC_AUTO_TEST_CASE(sl_body__reader__unknown_discriminant__done_unregistered)
 
 // reader (exact)
 
-BC_AUTO_TEST_CASE(sl_body__reader_exact__unprefixed__done)
+BC_AUTO_TEST_CASE(sl_body__reader_exact__whole_message__done)
 {
-    const auto stream = unprefixed(vectors::register_request);
     auto value = stamped(maximum, true);
     body::reader reader{ value };
     code ec{};
     reader.init({}, ec);
-    const auto used = put(reader, stream, ec);
+    const auto used = put(reader, vectors::register_request, ec);
     BC_REQUIRE(!ec);
     BC_REQUIRE(reader.done());
-    BC_REQUIRE_EQUAL(used, stream.size());
+    BC_REQUIRE_EQUAL(used, vectors::register_request.size());
     BC_REQUIRE(value.payload.get<const register_request>());
 }
 
@@ -246,16 +240,55 @@ BC_AUTO_TEST_CASE(sl_body__reader_exact__empty__none_used)
     BC_REQUIRE(!reader.done());
 }
 
-BC_AUTO_TEST_CASE(sl_body__reader_exact__prefixed__invalid_message)
+BC_AUTO_TEST_CASE(sl_body__reader_exact__partial_segment_table__invalid_heading)
 {
     auto value = stamped(maximum, true);
     body::reader reader{ value };
     code ec{};
     reader.init({}, ec);
-    const auto used = put(reader, vectors::register_request, ec);
+    const auto used = put(reader, base16_chunk("000000"), ec);
     BC_REQUIRE(ec);
     BC_REQUIRE_EQUAL(used, 0u);
-    BC_REQUIRE_EQUAL(value.fault, network::error::invalid_message);
+    BC_REQUIRE_EQUAL(value.fault, network::error::invalid_heading);
+}
+
+BC_AUTO_TEST_CASE(sl_body__reader_exact__partial_message__invalid_heading)
+{
+    const data_chunk head{ vectors::register_request.begin(), std::next(vectors::register_request.begin(), 10) };
+    auto value = stamped(maximum, true);
+    body::reader reader{ value };
+    code ec{};
+    reader.init({}, ec);
+    const auto used = put(reader, head, ec);
+    BC_REQUIRE(ec);
+    BC_REQUIRE_EQUAL(used, 0u);
+    BC_REQUIRE_EQUAL(value.fault, network::error::invalid_heading);
+}
+
+BC_AUTO_TEST_CASE(sl_body__reader_exact__trailing_bytes__invalid_heading)
+{
+    const auto data = splice(vectors::register_request, base16_chunk("0000000000000000"));
+    auto value = stamped(maximum, true);
+    body::reader reader{ value };
+    code ec{};
+    reader.init({}, ec);
+    const auto used = put(reader, data, ec);
+    BC_REQUIRE(ec);
+    BC_REQUIRE_EQUAL(used, 0u);
+    BC_REQUIRE_EQUAL(value.fault, network::error::invalid_heading);
+}
+
+BC_AUTO_TEST_CASE(sl_body__reader_exact__length_prefixed__invalid_heading)
+{
+    const auto size = possible_narrow_cast<uint32_t>(vectors::register_request.size());
+    auto value = stamped(maximum, true);
+    body::reader reader{ value };
+    code ec{};
+    reader.init({}, ec);
+    const auto used = put(reader, splice(to_big_endian(size), vectors::register_request), ec);
+    BC_REQUIRE(ec);
+    BC_REQUIRE_EQUAL(used, 0u);
+    BC_REQUIRE_EQUAL(value.fault, network::error::invalid_heading);
 }
 
 BC_AUTO_TEST_CASE(sl_body__reader_exact__exceeds_maximum__oversized)
@@ -264,7 +297,7 @@ BC_AUTO_TEST_CASE(sl_body__reader_exact__exceeds_maximum__oversized)
     body::reader reader{ value };
     code ec{};
     reader.init({}, ec);
-    const auto used = put(reader, unprefixed(vectors::register_request), ec);
+    const auto used = put(reader, vectors::register_request, ec);
     BC_REQUIRE(ec);
     BC_REQUIRE_EQUAL(used, 0u);
     BC_REQUIRE_EQUAL(value.fault, network::error::oversized_payload);
@@ -272,11 +305,9 @@ BC_AUTO_TEST_CASE(sl_body__reader_exact__exceeds_maximum__oversized)
 
 // writer
 
-BC_AUTO_TEST_CASE(sl_body__writer__stream__prefixed)
+BC_AUTO_TEST_CASE(sl_body__writer__message__stream)
 {
-    set_target message{};
-    message.target = base16_array("0000000000000000000000000000000000000000000000000000000000000100");
-    auto value = written(message, false);
+    auto value = written(targeted());
     body::writer writer{ value };
     code ec{};
     writer.init(ec);
@@ -290,25 +321,11 @@ BC_AUTO_TEST_CASE(sl_body__writer__stream__prefixed)
     BC_REQUIRE_EQUAL(*value.data, vectors::set_target);
 }
 
-BC_AUTO_TEST_CASE(sl_body__writer__exact__unprefixed)
-{
-    set_target message{};
-    message.target = base16_array("0000000000000000000000000000000000000000000000000000000000000100");
-    auto value = written(message, true);
-    body::writer writer{ value };
-    code ec{};
-    writer.init(ec);
-    BC_REQUIRE(!ec);
-    BC_REQUIRE_EQUAL(*value.data, unprefixed(vectors::set_target));
-}
-
-BC_AUTO_TEST_CASE(sl_body__writer__buffer__prefixed_in_buffer)
+BC_AUTO_TEST_CASE(sl_body__writer__buffer__stream_in_buffer)
 {
     http::flat_buffer buffer{ 64 * 1024 };
-    set_target message{};
-    message.target = base16_array("0000000000000000000000000000000000000000000000000000000000000100");
-    auto value = written(message, false);
-    value.size = network::messages::sl::size(message);
+    auto value = written(targeted());
+    value.size = network::messages::sl::size(targeted());
     value.buffer = &buffer;
     body::writer writer{ value };
     code ec{};
@@ -321,31 +338,11 @@ BC_AUTO_TEST_CASE(sl_body__writer__buffer__prefixed_in_buffer)
     BC_REQUIRE_EQUAL(bytes(out), vectors::set_target);
 }
 
-BC_AUTO_TEST_CASE(sl_body__writer_exact__buffer__unprefixed_in_buffer)
-{
-    http::flat_buffer buffer{ 64 * 1024 };
-    set_target message{};
-    message.target = base16_array("0000000000000000000000000000000000000000000000000000000000000100");
-    auto value = written(message, true);
-    value.size = network::messages::sl::size(message);
-    value.buffer = &buffer;
-    body::writer writer{ value };
-    code ec{};
-    writer.init(ec);
-    const auto out = writer.get(ec);
-    BC_REQUIRE(!ec);
-    BC_REQUIRE(!value.data);
-    BC_REQUIRE(out.has_value());
-    BC_REQUIRE_EQUAL(bytes(out), unprefixed(vectors::set_target));
-}
-
 BC_AUTO_TEST_CASE(sl_body__writer__buffer_below_stream__stream_in_data)
 {
-    http::flat_buffer buffer{ body::prefix };
-    set_target message{};
-    message.target = base16_array("0000000000000000000000000000000000000000000000000000000000000100");
-    auto value = written(message, false);
-    value.size = network::messages::sl::size(message);
+    http::flat_buffer buffer{ 8 };
+    auto value = written(targeted());
+    value.size = network::messages::sl::size(targeted());
     value.buffer = &buffer;
     body::writer writer{ value };
     code ec{};
@@ -358,9 +355,7 @@ BC_AUTO_TEST_CASE(sl_body__writer__buffer_below_stream__stream_in_data)
 BC_AUTO_TEST_CASE(sl_body__writer__buffer_unsized__stream_in_data)
 {
     http::flat_buffer buffer{ 64 * 1024 };
-    set_target message{};
-    message.target = base16_array("0000000000000000000000000000000000000000000000000000000000000100");
-    auto value = written(message, false);
+    auto value = written(targeted());
     value.buffer = &buffer;
     body::writer writer{ value };
     code ec{};
@@ -372,7 +367,7 @@ BC_AUTO_TEST_CASE(sl_body__writer__buffer_unsized__stream_in_data)
 
 BC_AUTO_TEST_CASE(sl_body__writer__unregistered__bad_value)
 {
-    auto value = written(set_target{}, false);
+    auto value = written(set_target{});
     value.index = registry::unknown;
     body::writer writer{ value };
     code ec{};
