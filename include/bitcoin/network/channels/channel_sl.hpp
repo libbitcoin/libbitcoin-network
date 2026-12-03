@@ -79,6 +79,9 @@ protected:
     /// The preselected reader body, stamped with parse context.
     http::body::value_type default_body() const NOEXCEPT override;
 
+    /// The stratum local websocket subprotocol.
+    std::string_view subprotocol() const NOEXCEPT override;
+
     /// Dispatch message to subscribers by message type.
     void dispatch(const http::request_ptr& request) NOEXCEPT override;
 

@@ -143,8 +143,10 @@ public:
     /// -----------------------------------------------------------------------
 
     /// Accept read upgrade request, switching socket to websocket framing
-    /// (requires strand). Refusal is http response (no state).
-    virtual code accept_websocket(const http::request& request) NOEXCEPT;
+    /// (requires strand), selecting the protocol if offered. Refusal is http
+    /// response (no state).
+    virtual code accept_websocket(const http::request& request,
+        const std::string_view& protocol={}) NOEXCEPT;
 
     /// Read framed message from websocket, handler posted to socket strand.
     virtual void ws_read(http::flat_buffer& out,

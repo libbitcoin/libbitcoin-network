@@ -75,6 +75,11 @@ http::body::value_type channel_sl::default_body() const NOEXCEPT
     return value;
 }
 
+std::string_view channel_sl::subprotocol() const NOEXCEPT
+{
+    return "stratum-local";
+}
+
 // Read cycle.
 // ----------------------------------------------------------------------------
 
