@@ -279,6 +279,21 @@ bool backend::adopt(const descriptor_ptr& descriptor, native_socket socket,
     return true;
 }
 
+bool backend::attach(const descriptor_ptr& descriptor, native_socket handle,
+    int& native) NOEXCEPT
+{
+    descriptor->handle = handle;
+    descriptor->file = true;
+    if (!add(descriptor, native))
+    {
+        descriptor->handle = invalid_socket;
+        descriptor->file = false;
+        return false;
+    }
+
+    return true;
+}
+
 void backend::cancel(descriptor& descriptor) NOEXCEPT
 {
     ++descriptor.cancels;
@@ -309,10 +324,15 @@ void backend::close(descriptor& descriptor) NOEXCEPT
         descriptors_.erase(descriptor.key);
     }
 
-    // Closing the socket removes it from the epoll or kqueue set.
-    close_socket(descriptor.handle);
+    // Closing the handle removes it from the epoll or kqueue set.
+    if (descriptor.file)
+        close_file(descriptor.handle);
+    else
+        close_socket(descriptor.handle);
+
     descriptor.handle = invalid_socket;
     descriptor.bound = false;
+    descriptor.file = false;
 }
 
 // private
@@ -452,11 +472,14 @@ bool backend::perform(operation* op) NOEXCEPT
                         const_cast<void*>(buffer.data()), buffer.size()
                     });
 
+                // A device is written as a file (sendmsg requires socket).
                 msghdr message{};
                 message.msg_iov = buffers.data();
                 message.msg_iovlen = buffers.size();
-                const auto result = ::sendmsg(owner.handle, &message,
-                    send_flags);
+                const auto result = owner.file ?
+                    ::writev(owner.handle, buffers.data(),
+                        possible_narrow_sign_cast<int>(buffers.size())) :
+                    ::sendmsg(owner.handle, &message, send_flags);
 
                 if (result >= 0)
                 {

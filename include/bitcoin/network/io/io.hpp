@@ -27,11 +27,13 @@
 // socket:          tcp stream (connect, read, write, shutdown).
 // acceptor:        tcp listener.
 // resolver:        host name resolution on a context thread.
+// serial:          serial port byte stream (read, write, line control).
 // operations:      composed reads and writes over any stream.
 
 #include <bitcoin/network/io/buffer.hpp>
 #include <bitcoin/network/io/context.hpp>
 #include <bitcoin/network/io/operations.hpp>
+#include <bitcoin/network/io/serial.hpp>
 #include <bitcoin/network/io/socket.hpp>
 #include <bitcoin/network/io/steady_timer.hpp>
 #include <bitcoin/network/io/strand.hpp>

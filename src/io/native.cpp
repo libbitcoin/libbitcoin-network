@@ -75,6 +75,21 @@ code to_code(int native) NOEXCEPT
             return error::operation_canceled;
         case ERROR_NETNAME_DELETED:
             return error::peer_disconnect;
+
+        // Device (win32) errors.
+        case ERROR_FILE_NOT_FOUND:
+        case ERROR_PATH_NOT_FOUND:
+            return error::file_system;
+        case ERROR_ACCESS_DENIED:
+            return error::not_allowed;
+        case ERROR_SHARING_VIOLATION:
+            return error::address_in_use;
+        case ERROR_BAD_COMMAND:
+        case ERROR_GEN_FAILURE:
+        case ERROR_DEVICE_NOT_CONNECTED:
+            return error::peer_disconnect;
+        case ERROR_INVALID_HANDLE:
+            return error::bad_stream;
         case ERROR_CONNECTION_REFUSED:
         case ERROR_PORT_UNREACHABLE:
             return error::connection_refused;
@@ -87,6 +102,18 @@ code to_code(int native) NOEXCEPT
 #else
         case ECANCELED:
             return error::operation_canceled;
+
+        // Device errors.
+        case ENOENT:
+        case ENODEV:
+        case ENXIO:
+            return error::file_system;
+        case EBUSY:
+            return error::address_in_use;
+        case EIO:
+            return error::peer_disconnect;
+        case ENOTTY:
+            return error::bad_stream;
 #endif
 
         case NATIVE(WSAECONNABORTED, ECONNABORTED):
@@ -246,6 +273,18 @@ void close_socket(native_socket socket) NOEXCEPT
     ::closesocket(socket);
 #else
     ::close(socket);
+#endif
+}
+
+void close_file(native_socket handle) NOEXCEPT
+{
+    if (handle == invalid_socket)
+        return;
+
+#if defined(HAVE_WINDOWS)
+    ::CloseHandle(reinterpret_cast<HANDLE>(handle));
+#else
+    ::close(handle);
 #endif
 }
 

@@ -73,6 +73,8 @@ src_libbitcoin_network_la_SOURCES = \
     ${srcdir}/../../src/io/context.cpp \
     ${srcdir}/../../src/io/native.cpp \
     ${srcdir}/../../src/io/scheduler.cpp \
+    ${srcdir}/../../src/io/serial.cpp \
+    ${srcdir}/../../src/io/serial_linux.cpp \
     ${srcdir}/../../src/io/socket.cpp \
     ${srcdir}/../../src/io/steady_timer.cpp \
     ${srcdir}/../../src/log/capture.cpp \
@@ -372,6 +374,7 @@ include_bitcoin_network_impl_iodir = \
 
 include_bitcoin_network_impl_io_HEADERS = \
     ${srcdir}/../../include/bitcoin/network/impl/io/operations.ipp \
+    ${srcdir}/../../include/bitcoin/network/impl/io/serial.ipp \
     ${srcdir}/../../include/bitcoin/network/impl/io/socket.ipp
 
 include_bitcoin_network_impl_messagesdir = \
@@ -438,6 +441,7 @@ include_bitcoin_network_io_HEADERS = \
     ${srcdir}/../../include/bitcoin/network/io/context.hpp \
     ${srcdir}/../../include/bitcoin/network/io/io.hpp \
     ${srcdir}/../../include/bitcoin/network/io/operations.hpp \
+    ${srcdir}/../../include/bitcoin/network/io/serial.hpp \
     ${srcdir}/../../include/bitcoin/network/io/socket.hpp \
     ${srcdir}/../../include/bitcoin/network/io/steady_timer.hpp \
     ${srcdir}/../../include/bitcoin/network/io/strand.hpp
@@ -830,6 +834,7 @@ test_libbitcoin_network_test_SOURCES = \
     ${srcdir}/../../test/functional/peer.cpp \
     ${srcdir}/../../test/functional/peer_setup_fixture.cpp \
     ${srcdir}/../../test/io/context.cpp \
+    ${srcdir}/../../test/io/serial.cpp \
     ${srcdir}/../../test/io/socket.cpp \
     ${srcdir}/../../test/log/logger.cpp \
     ${srcdir}/../../test/log/reasons.cpp \
