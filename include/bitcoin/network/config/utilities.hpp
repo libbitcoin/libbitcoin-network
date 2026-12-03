@@ -50,6 +50,9 @@ BCT_API bool contains_host(const system::string_list& names,
 BCT_API bool contains_origin(const system::string_list& names,
     const std::string& origin, uint16_t default_port) NOEXCEPT;
 
+/// The agent with each byte other than visible ascii replaced by '*'.
+BCT_API std::string escape_agent(const std::string& agent) NOEXCEPT;
+
 } // namespace config
 } // namespace network
 } // namespace libbitcoin
