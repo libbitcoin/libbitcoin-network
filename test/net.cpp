@@ -849,9 +849,9 @@ BC_AUTO_TEST_CASE(net__fetch_totals__unstarted__success_empty)
     net net(set, log);
 
     std::promise<std::pair<code, net::totals>> promise{};
-    net.fetch_totals([&](const code& ec, const net::totals& totals) NOEXCEPT
+    net.fetch_totals([&](const code& ec, const net::totals::cptr& totals) NOEXCEPT
     {
-        promise.set_value({ ec, totals });
+        promise.set_value({ ec, *totals });
     });
 
     const auto result = promise.get_future().get();
@@ -869,7 +869,7 @@ BC_AUTO_TEST_CASE(net__fetch_totals__closed__service_stopped)
     net.close();
 
     std::promise<code> promise{};
-    net.fetch_totals([&](const code& ec, const net::totals&) NOEXCEPT
+    net.fetch_totals([&](const code& ec, const net::totals::cptr&) NOEXCEPT
     {
         promise.set_value(ec);
     });

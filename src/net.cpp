@@ -639,7 +639,7 @@ size_t net::reserved_count() const NOEXCEPT
     return hosts_.reserved();
 }
 
-void net::fetch_totals(totals_handler&& handler) NOEXCEPT
+void net::fetch_totals(totals::handler&& handler) NOEXCEPT
 {
     if (closed())
     {
@@ -651,11 +651,11 @@ void net::fetch_totals(totals_handler&& handler) NOEXCEPT
         std::bind(&net::do_fetch_totals, this, std::move(handler)));
 }
 
-void net::do_fetch_totals(const totals_handler& handler) NOEXCEPT
+void net::do_fetch_totals(const totals::handler& handler) NOEXCEPT
 {
     BC_ASSERT(stranded());
 
-    handler(error::success,
+    handler(error::success, to_shared(totals
     {
         peer_sent_.load(),
         peer_received_.load(),
@@ -664,7 +664,7 @@ void net::do_fetch_totals(const totals_handler& handler) NOEXCEPT
         bytes_received_by_message_,
         messages_sent_by_message_,
         messages_received_by_message_
-    });
+    }));
 }
 
 size_t net::channel_count() const NOEXCEPT
