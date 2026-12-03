@@ -51,6 +51,7 @@ struct BCT_API submit_share
     uint16_t miner_vout_count;
     system::data_chunk miner_vouts;
     uint32_t coinbase_weight_need;
+    uint8_t target_id;
 };
 
 } // namespace sl

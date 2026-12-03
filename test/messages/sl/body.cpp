@@ -61,6 +61,7 @@ static set_target targeted()
 {
     set_target message{};
     message.target = base16_array("0000000000000000000000000000000000000000000000000000000000000100");
+    message.target_id = 7u;
     return message;
 }
 

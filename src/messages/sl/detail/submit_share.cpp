@@ -43,6 +43,7 @@ typename submit_share::cptr submit_share::deserialize(
     out.miner_vout_count = source.get<uint16_t>(1);
     out.miner_vouts = read_data(source, 2);
     out.coinbase_weight_need = source.get<uint32_t>(5);
+    out.target_id = source.get<uint8_t>(1);
 
     return to_shared(std::move(out));
 }
@@ -56,6 +57,7 @@ void submit_share::serialize(capnp::struct_builder& sink) const NOEXCEPT
     sink.set<uint32_t>(4, version);
     sink.set<uint16_t>(1, miner_vout_count);
     sink.set<uint32_t>(5, coinbase_weight_need);
+    sink.set<uint8_t>(1, target_id);
     write_data(sink, 0, miner_extranonce);
     write_data(sink, 1, miner_graffiti);
     write_data(sink, 2, miner_vouts);

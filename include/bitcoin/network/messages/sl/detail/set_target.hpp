@@ -34,7 +34,7 @@ struct BCT_API set_target
     typedef std::shared_ptr<const set_target> cptr;
 
     static constexpr uint16_t identifier{ identifiers::set_target };
-    static constexpr size_t data{ 0 };
+    static constexpr size_t data{ 1 };
     static constexpr size_t pointers{ 1 };
 
     static cptr deserialize(
@@ -42,6 +42,7 @@ struct BCT_API set_target
     void serialize(system::capnp::struct_builder& sink) const NOEXCEPT;
 
     system::hash_digest target;
+    uint8_t target_id;
 };
 
 } // namespace sl

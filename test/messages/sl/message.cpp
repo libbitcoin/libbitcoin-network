@@ -176,6 +176,32 @@ BC_AUTO_TEST_CASE(sl_message__submit_share__server_managed_read__expected)
     BC_REQUIRE_EQUAL(message->miner_vout_count, 0u);
     BC_REQUIRE(message->miner_vouts.empty());
     BC_REQUIRE_EQUAL(message->coinbase_weight_need, 488u);
+    BC_REQUIRE_EQUAL(message->target_id, 0u);
+}
+
+BC_AUTO_TEST_CASE(sl_message__submit_share__targeted_read__expected)
+{
+    const auto value = read_frame(vectors::submit_share_targeted);
+    const auto message = value.payload.get<const submit_share>();
+    BC_REQUIRE(message);
+    BC_REQUIRE_EQUAL(message->share_id, 83u);
+    BC_REQUIRE_EQUAL(message->target_id, 7u);
+    BC_REQUIRE_EQUAL(message->job_id, 101u);
+    BC_REQUIRE_EQUAL(message->coinbase_weight_need, 488u);
+}
+
+BC_AUTO_TEST_CASE(sl_message__submit_share__targeted_write__expected)
+{
+    submit_share message{};
+    message.share_id = 83u;
+    message.target_id = 7u;
+    message.job_id = 101u;
+    message.nonce = 0x12345678u;
+    message.ntime = 1700000010u;
+    message.version = 0x20002000u;
+    message.miner_extranonce = base16_chunk("0102030400000201");
+    message.coinbase_weight_need = 488u;
+    BC_REQUIRE_EQUAL(write_frame(message), vectors::submit_share_targeted);
 }
 
 BC_AUTO_TEST_CASE(sl_message__submit_share__server_managed_write__expected)
@@ -268,12 +294,14 @@ BC_AUTO_TEST_CASE(sl_message__set_target__read__expected)
     const auto message = value.payload.get<const set_target>();
     BC_REQUIRE(message);
     BC_REQUIRE_EQUAL(message->target, base16_array("0000000000000000000000000000000000000000000000000000000000000100"));
+    BC_REQUIRE_EQUAL(message->target_id, 7u);
 }
 
 BC_AUTO_TEST_CASE(sl_message__set_target__write__expected)
 {
     set_target message{};
     message.target = base16_array("0000000000000000000000000000000000000000000000000000000000000100");
+    message.target_id = 7u;
     BC_REQUIRE_EQUAL(write_frame(message), vectors::set_target);
 }
 
