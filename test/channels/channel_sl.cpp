@@ -44,12 +44,6 @@ struct credentialed_sl_options
 
 static const credentialed_sl_options credentialed_sl{};
 
-// A vector without its length prefix (websocket form).
-static data_chunk unprefixed(const data_chunk& framed) NOEXCEPT
-{
-    return { std::next(framed.begin(), body::prefix), framed.end() };
-}
-
 // The response to registration, as in the register_response vector.
 static register_response accepted() NOEXCEPT
 {
@@ -231,26 +225,26 @@ private:
 BC_FIXTURE_TEST_CASE(channel_sl__dispatch__register_request__subscriber_notified, sl_channel_fixture)
 {
     upgrade();
-    send(unprefixed(vectors::register_request));
+    send(vectors::register_request);
     const auto message = await(registered);
     BC_REQUIRE(message);
     BC_REQUIRE_EQUAL(message->user_identity, "axe01");
     BC_REQUIRE_EQUAL(message->nominal_hash_rate, 500000000000u);
 }
 
-BC_FIXTURE_TEST_CASE(channel_sl__send__register_response__unprefixed_binary_frame, sl_channel_fixture)
+BC_FIXTURE_TEST_CASE(channel_sl__send__register_response__binary_frame, sl_channel_fixture)
 {
     upgrade();
-    send(unprefixed(vectors::register_request));
-    BC_REQUIRE_EQUAL(receive(), unprefixed(vectors::register_response));
+    send(vectors::register_request);
+    BC_REQUIRE_EQUAL(receive(), vectors::register_response);
 }
 
 BC_FIXTURE_TEST_CASE(channel_sl__dispatch__share_after_registration__subscriber_notified, sl_channel_fixture)
 {
     upgrade();
-    send(unprefixed(vectors::register_request));
-    BC_REQUIRE_EQUAL(receive(), unprefixed(vectors::register_response));
-    send(unprefixed(vectors::submit_share_server));
+    send(vectors::register_request);
+    BC_REQUIRE_EQUAL(receive(), vectors::register_response);
+    send(vectors::submit_share_server);
     const auto message = await(submitted);
     BC_REQUIRE(message);
     BC_REQUIRE_EQUAL(message->share_id, 83u);
@@ -259,16 +253,16 @@ BC_FIXTURE_TEST_CASE(channel_sl__dispatch__share_after_registration__subscriber_
 BC_FIXTURE_TEST_CASE(channel_sl__dispatch__share_before_registration__protocol_violation, sl_channel_fixture)
 {
     upgrade();
-    send(unprefixed(vectors::submit_share_server));
+    send(vectors::submit_share_server);
     BC_REQUIRE_EQUAL(await(stopped), error::protocol_violation);
 }
 
 BC_FIXTURE_TEST_CASE(channel_sl__dispatch__registration_repeated__protocol_violation, sl_channel_fixture)
 {
     upgrade();
-    send(unprefixed(vectors::register_request));
-    BC_REQUIRE_EQUAL(receive(), unprefixed(vectors::register_response));
-    send(unprefixed(vectors::register_request));
+    send(vectors::register_request);
+    BC_REQUIRE_EQUAL(receive(), vectors::register_response);
+    send(vectors::register_request);
     BC_REQUIRE_EQUAL(await(stopped), error::protocol_violation);
 }
 
@@ -282,15 +276,16 @@ BC_FIXTURE_TEST_CASE(channel_sl__dispatch__unknown_union_tag__unknown_message, s
 BC_FIXTURE_TEST_CASE(channel_sl__receive__malformed_message__invalid_message, sl_channel_fixture)
 {
     upgrade();
-    send(base16_chunk("0000000001000000"));
+    send(base16_chunk("00000000010000000300000000000000"));
     BC_REQUIRE_EQUAL(await(stopped), error::invalid_message);
 }
 
-BC_FIXTURE_TEST_CASE(channel_sl__receive__prefixed_message__invalid_message, sl_channel_fixture)
+BC_FIXTURE_TEST_CASE(channel_sl__receive__length_prefixed__invalid_heading, sl_channel_fixture)
 {
+    const auto size = system::possible_narrow_cast<uint32_t>(vectors::register_request.size());
     upgrade();
-    send(vectors::register_request);
-    BC_REQUIRE_EQUAL(await(stopped), error::invalid_message);
+    send(system::splice(system::to_big_endian(size), vectors::register_request));
+    BC_REQUIRE_EQUAL(await(stopped), error::invalid_heading);
 }
 
 BC_FIXTURE_TEST_CASE(channel_sl__dispatch__request_without_upgrade__upgrade_required, sl_channel_fixture)
@@ -310,7 +305,7 @@ BC_FIXTURE_TEST_CASE(channel_sl__tcp__register_request__subscriber_notified, sl_
     BC_REQUIRE_EQUAL(message->user_agent, "Bitaxe Ultra");
 }
 
-BC_FIXTURE_TEST_CASE(channel_sl__tcp__register_response__length_prefixed, sl_channel_fixture)
+BC_FIXTURE_TEST_CASE(channel_sl__tcp__register_response__stream, sl_channel_fixture)
 {
     send_tcp(vectors::register_request);
     BC_REQUIRE_EQUAL(receive_tcp(vectors::register_response.size()), vectors::register_response);
@@ -326,15 +321,15 @@ BC_FIXTURE_TEST_CASE(channel_sl__tcp__streamed_messages__subscribers_notified, s
     BC_REQUIRE_EQUAL(share->miner_graffiti, base16_chunk("6178653031"));
 }
 
-BC_FIXTURE_TEST_CASE(channel_sl__tcp__zero_length__invalid_heading, sl_channel_fixture)
+BC_FIXTURE_TEST_CASE(channel_sl__tcp__excess_segments__invalid_heading, sl_channel_fixture)
 {
-    send_tcp(base16_chunk("00000000"));
+    send_tcp(base16_chunk("0002000000000000"));
     BC_REQUIRE_EQUAL(await(stopped), error::invalid_heading);
 }
 
 BC_FIXTURE_TEST_CASE(channel_sl__tcp__oversized_length__oversized_payload, sl_channel_fixture)
 {
-    send_tcp(base16_chunk("00f0000000000000"));
+    send_tcp(base16_chunk("0000000000002000"));
     BC_REQUIRE_EQUAL(await(stopped), error::oversized_payload);
 }
 

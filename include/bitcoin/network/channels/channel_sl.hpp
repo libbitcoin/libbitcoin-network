@@ -30,7 +30,7 @@ namespace libbitcoin {
 namespace network {
 
 /// Full duplex stratum local channel, served over ws (by upgrade), one
-/// message to each binary frame, or over tcp (by detection), length prefixed.
+/// message to each binary frame, or over tcp (by detection).
 class BCT_API channel_sl
   : public channel_http
 {
@@ -62,7 +62,6 @@ public:
         out.message = rpc::any_t{ system::to_shared(message) };
         out.index = messages::sl::registry::index_of<Message>();
         out.size = messages::sl::size(message);
-        out.exact = !downgraded();
 
         http::response response{ http::status::ok, http::version_1_1 };
         response.body() = std::move(out);

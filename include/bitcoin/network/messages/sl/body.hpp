@@ -29,15 +29,11 @@ namespace network {
 namespace messages {
 namespace sl {
 
-/// http body for stratum local messages, a capnp stream prefixed by its
-/// four byte big-endian length over tcp, unprefixed in a websocket frame.
+/// http body for stratum local messages, each a single segment capnp stream.
 struct BCT_API body
 {
     /// Messages are binary.
     static constexpr bool binary = true;
-
-    /// Bytes of the length prefix (tcp).
-    static constexpr size_t prefix = sl::prefix;
 
     /// Content passed to/from the reader/writer via request/response.
     struct value_type
@@ -45,8 +41,7 @@ struct BCT_API body
         /// Parse context, stamped by the channel (read in).
         size_t maximum{};
 
-        /// Exact requires that each buffer is one whole unprefixed message
-        /// (read in), and is written unprefixed (write in).
+        /// Exact requires that each buffer read is one whole message.
         bool exact{};
 
         /// Parse fault detail (read out).
@@ -102,8 +97,6 @@ struct BCT_API body
         bool accept(const std::span<const uint8_t>& stream,
             code& ec) NOEXCEPT;
 
-        size_t need_{};
-        bool headed_{};
         bool done_{};
     };
 

@@ -32,9 +32,6 @@ constexpr size_t envelope_pointers = 1;
 constexpr size_t discriminant = 0;
 constexpr size_t member = 0;
 
-/// Bytes of the capnp stream length prefix (tcp).
-constexpr size_t prefix = sizeof(uint32_t);
-
 /// Build message object into its capnp stream.
 template <typename Message>
 inline void build(system::capnp::builder& builder,
@@ -46,7 +43,7 @@ inline void build(system::capnp::builder& builder,
     message.serialize(body);
 }
 
-/// Bytes of the capnp stream (unprefixed) of the message.
+/// Bytes of the capnp stream of the message.
 /// Returns zero if serialization fails for any reason (unexpected).
 template <typename Message>
 inline size_t size(const Message& message) NOEXCEPT
@@ -56,46 +53,29 @@ inline size_t size(const Message& message) NOEXCEPT
     return builder ? builder.size() : zero;
 }
 
-/// Serialize message object to its capnp stream, into data sized to the
-/// stream, or to its prefix and stream if prefixed.
+/// Serialize message object to its capnp stream, into data sized to it.
 /// Returns false if serialization fails for any reason (unexpected).
 template <typename Message>
-inline bool serialize(const Message& message, const system::data_slab& data,
-    bool prefixed) NOEXCEPT
+inline bool serialize(const Message& message,
+    const system::data_slab& data) NOEXCEPT
 {
-    using namespace system;
-    const auto head = prefixed ? prefix : zero;
-    if (data.size() < head)
-        return false;
-
-    const data_slab stream(std::next(data.begin(), head), data.end());
-    capnp::builder builder{ stream };
+    system::capnp::builder builder{ data };
     build(builder, message);
-    if (!builder || builder.size() != stream.size())
-        return false;
-
-    if (prefixed)
-        unsafe_to_big_endian(data.data(),
-            possible_narrow_cast<uint32_t>(stream.size()));
-
-    return true;
+    return builder && builder.size() == data.size();
 }
 
-/// Serialize message object to its capnp stream, prefixed if prefixed.
+/// Serialize message object to its capnp stream.
 /// Returns nullptr if serialization fails for any reason (unexpected).
 template <typename Message>
-inline system::chunk_ptr serialize(const Message& message,
-    bool prefixed=false) NOEXCEPT
+inline system::chunk_ptr serialize(const Message& message) NOEXCEPT
 {
     using namespace system;
     const auto size = sl::size(message);
     if (is_zero(size))
         return {};
 
-    const auto head = prefixed ? prefix : zero;
-    const auto data = emplace_shared<data_chunk>(ceilinged_add(head, size));
-    return serialize(message, data_slab{ *data }, prefixed) ? data :
-        chunk_ptr{};
+    const auto data = emplace_shared<data_chunk>(size);
+    return serialize(message, data_slab{ *data }) ? data : chunk_ptr{};
 }
 
 } // namespace sl

@@ -26,7 +26,7 @@ using namespace network::messages::sl;
 
 constexpr size_t maximum = 1024 * 1024;
 
-// Read a framed (length prefixed) message.
+// Read a message.
 static frame read_frame(const data_chunk& data)
 {
     frame value{};
@@ -38,7 +38,7 @@ static frame read_frame(const data_chunk& data)
     return value;
 }
 
-// Write a framed (length prefixed) message.
+// Write a message.
 template <typename Message>
 static data_chunk write_frame(const Message& message)
 {
