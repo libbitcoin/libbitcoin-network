@@ -84,6 +84,18 @@ static void write_extension(writer& out, uint16_t type,
     out.write_vector_16(data);
 }
 
+// Ephemeral secret in [1, n - 1] from maybe_random, and its public key.
+template <typename Curve>
+static void nist_generate(typename Curve::secret_t& secret,
+    typename Curve::point_t& point) NOEXCEPT
+{
+    do
+    {
+        maybe_random::fill(secret);
+    }
+    while (!Curve::public_key(point, secret));
+}
+
 template <typename Curve>
 static bool nist_agree(data_chunk& shared,
     const typename Curve::secret_t& secret,
@@ -639,16 +651,14 @@ data_chunk client::share(uint16_t group) NOEXCEPT
     if (group == secp256r1_group)
     {
         secp256r1::point_t point{};
-        secret256_ = secp256r1::generate();
-        secp256r1::public_key(point, secret256_);
+        nist_generate<secp256r1>(secret256_, point);
         return to_chunk(point);
     }
 
     if (group == secp384r1_group)
     {
         secp384r1::point_t point{};
-        secret384_ = secp384r1::generate();
-        secp384r1::public_key(point, secret384_);
+        nist_generate<secp384r1>(secret384_, point);
         return to_chunk(point);
     }
 

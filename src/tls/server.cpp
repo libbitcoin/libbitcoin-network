@@ -68,6 +68,18 @@ static bool to_list(std::vector<uint16_t>& out, const const_byte_span& body,
     return source.is_complete() && !out.empty();
 }
 
+// Ephemeral secret in [1, n - 1] from maybe_random, and its public key.
+template <typename Curve>
+static void nist_generate(typename Curve::secret_t& secret,
+    typename Curve::point_t& point) NOEXCEPT
+{
+    do
+    {
+        maybe_random::fill(secret);
+    }
+    while (!Curve::public_key(point, secret));
+}
+
 // Shared secret and own key_share of ephemeral key, false if peer share is
 // not valid uncompressed point.
 template <typename Curve>
@@ -79,11 +91,11 @@ static bool nist_exchange(data_chunk& shared, data_chunk& own,
         return false;
 
     std::copy(share.begin(), share.end(), peer.begin());
-    auto secret = Curve::generate();
+    typename Curve::secret_t secret{};
     typename Curve::point_t point{};
     typename Curve::shared_t value{};
-    const auto valid = Curve::public_key(point, secret) &&
-        Curve::agree(value, secret, peer);
+    nist_generate<Curve>(secret, point);
+    const auto valid = Curve::agree(value, secret, peer);
 
     shared = to_chunk(value);
     own = to_chunk(point);
