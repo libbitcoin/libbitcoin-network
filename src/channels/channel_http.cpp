@@ -356,8 +356,7 @@ void channel_http::send(response&& response, result_handler&& handler) NOEXCEPT
     BC_ASSERT(stranded());
 
     std::string message{ LOG_ONLY(log_message(response)) };
-    const auto eof = !response.bodiless() && !response.chunked() &&
-        !response.content_length().has_value();
+    const auto eof = response.need_eof();
 
     write(std::move(response),
         std::bind(&channel_http::handle_send,

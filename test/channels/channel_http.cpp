@@ -1233,6 +1233,29 @@ BC_FIXTURE_TEST_CASE(channel_http__resume__get__dispatched_and_response_sent, ht
     BC_REQUIRE_EQUAL(target->get_future().get(), "/index");
 }
 
+BC_FIXTURE_TEST_CASE(channel_http__send__connection_close__stopped, http_channel_fixture)
+{
+    start([](const channel_http::ptr& self, const http::request& request) NOEXCEPT
+    {
+        response out{ status::ok, request.version() };
+        out.keep_alive(false);
+        out.content_length(zero);
+        self->send(std::move(out), [](const code&) NOEXCEPT {});
+    });
+
+    send(http_get_request);
+    BC_REQUIRE(!receive().keep_alive());
+    BC_REQUIRE_EQUAL(http_await(stopped), error::channel_dropped);
+}
+
+BC_FIXTURE_TEST_CASE(channel_http__send__http_1_0_without_keep_alive__stopped, http_channel_fixture)
+{
+    start(http_ok);
+    send("GET /index HTTP/1.0\r\nHost: example.com\r\n\r\n");
+    BC_REQUIRE(!receive().keep_alive());
+    BC_REQUIRE_EQUAL(http_await(stopped), error::channel_dropped);
+}
+
 BC_FIXTURE_TEST_CASE(channel_http__resume__reading__one_response, http_channel_fixture)
 {
     start(http_ok);

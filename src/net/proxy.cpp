@@ -68,11 +68,21 @@ void proxy::stop(const code& ec) NOEXCEPT
         return;
     }
 
+    // Hard stop ends outstanding batch close, otherwise nothing.
+    if (stranded() && closing_)
+    {
+        if (!lazy(ec))
+            socket_->stop();
+
+        return;
+    }
+
     // Open batch response closed (written) before socket stops. Batch state
     // protected by strand, so only stranded stop can close gracefully
     // (unstranded stop, e.g. shutdown, is immediate).
     if (stranded() && batched_ && parted_)
     {
+        closing_ = true;
         do_stop(ec);
         return;
     }
