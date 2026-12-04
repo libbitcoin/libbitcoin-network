@@ -311,13 +311,21 @@ static code read_one(io::context& service, stream& instance, stream::frame& out)
     return result;
 }
 
-// A CURVE server stream and a client cipher with fresh long-term keys.
+// Fixed keypair, distinct per value.
+static void keypair(network::zmtp::cipher::key& secret,
+    network::zmtp::cipher::key& public_key, uint8_t value) NOEXCEPT
+{
+    secret.fill(value);
+    system::x25519::multiply(public_key, secret);
+}
+
+// A CURVE server stream and a client cipher with fixed long-term keys.
 struct curve_setup
 {
     curve_setup()
     {
-        system::x25519::generate(server_secret, server_public);
-        system::x25519::generate(client_secret, client_public);
+        keypair(server_secret, server_public, 1);
+        keypair(client_secret, client_public, 2);
         connect_pair(service, server_socket, client_socket);
     }
 
@@ -705,8 +713,8 @@ BC_AUTO_TEST_CASE(zmtp_stream__curve_handshake__valid_client__completes)
     network::zmtp::cipher::key server_public{};
     network::zmtp::cipher::key client_secret{};
     network::zmtp::cipher::key client_public{};
-    system::x25519::generate(server_secret, server_public);
-    system::x25519::generate(client_secret, client_public);
+    keypair(server_secret, server_public, 1);
+    keypair(client_secret, client_public, 2);
     const context curve{ system::to_chunk(server_secret) };
     BC_REQUIRE(curve.curve());
     BC_REQUIRE_EQUAL(curve.public_key(), server_public);
@@ -733,7 +741,7 @@ BC_AUTO_TEST_CASE(zmtp_stream__curve_handshake__null_client__error)
 
     network::zmtp::cipher::key server_secret{};
     network::zmtp::cipher::key server_public{};
-    system::x25519::generate(server_secret, server_public);
+    keypair(server_secret, server_public, 1);
     const context curve{ system::to_chunk(server_secret) };
 
     stream server{ std::move(server_socket), curve, role::publisher };
@@ -767,8 +775,8 @@ BC_AUTO_TEST_CASE(zmtp_stream__curve__subscribe_and_publish__unboxed_both_ways)
     network::zmtp::cipher::key server_public{};
     network::zmtp::cipher::key client_secret{};
     network::zmtp::cipher::key client_public{};
-    system::x25519::generate(server_secret, server_public);
-    system::x25519::generate(client_secret, client_public);
+    keypair(server_secret, server_public, 1);
+    keypair(client_secret, client_public, 2);
     const context curve{ system::to_chunk(server_secret) };
 
     stream server{ std::move(server_socket), curve, role::publisher };
@@ -824,9 +832,9 @@ BC_AUTO_TEST_CASE(zmtp_stream__context__clients__authorized_expected)
     network::zmtp::cipher::key listed_public{};
     network::zmtp::cipher::key other_secret{};
     network::zmtp::cipher::key other_public{};
-    system::x25519::generate(server_secret, server_public);
-    system::x25519::generate(listed_secret, listed_public);
-    system::x25519::generate(other_secret, other_public);
+    keypair(server_secret, server_public, 1);
+    keypair(listed_secret, listed_public, 3);
+    keypair(other_secret, other_public, 4);
 
     const context any{ system::to_chunk(server_secret) };
     BC_REQUIRE(any.curve());
@@ -853,8 +861,8 @@ BC_AUTO_TEST_CASE(zmtp_stream__curve_handshake__authorized_client__completes)
     network::zmtp::cipher::key server_public{};
     network::zmtp::cipher::key client_secret{};
     network::zmtp::cipher::key client_public{};
-    system::x25519::generate(server_secret, server_public);
-    system::x25519::generate(client_secret, client_public);
+    keypair(server_secret, server_public, 1);
+    keypair(client_secret, client_public, 2);
     const context curve{ system::to_chunk(server_secret), { system::to_chunk(client_public) } };
     BC_REQUIRE(curve.curve());
 
@@ -884,9 +892,9 @@ BC_AUTO_TEST_CASE(zmtp_stream__curve_handshake__unauthorized_client__error)
     network::zmtp::cipher::key client_public{};
     network::zmtp::cipher::key listed_secret{};
     network::zmtp::cipher::key listed_public{};
-    system::x25519::generate(server_secret, server_public);
-    system::x25519::generate(client_secret, client_public);
-    system::x25519::generate(listed_secret, listed_public);
+    keypair(server_secret, server_public, 1);
+    keypair(client_secret, client_public, 2);
+    keypair(listed_secret, listed_public, 3);
     const context curve{ system::to_chunk(server_secret), { system::to_chunk(listed_public) } };
 
     stream server{ std::move(server_socket), curve, role::publisher };

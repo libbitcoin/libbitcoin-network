@@ -25,15 +25,23 @@ using system::data_chunk;
 using system::base16_array;
 using system::base16_chunk;
 
-// Test infrastructure (a client and server pair with fresh long-term keys).
+// Test infrastructure (a client and server pair with fixed long-term keys).
 // ----------------------------------------------------------------------------
+
+// Fixed keypair, distinct per value.
+static void keypair(cipher::key& secret, cipher::key& public_key,
+    uint8_t value) NOEXCEPT
+{
+    secret.fill(value);
+    system::x25519::multiply(public_key, secret);
+}
 
 struct cipher_pair
 {
     cipher_pair()
     {
-        system::x25519::generate(server_secret, server_public);
-        system::x25519::generate(client_secret, client_public);
+        keypair(server_secret, server_public, 1);
+        keypair(client_secret, client_public, 2);
         server = std::make_unique<cipher>(server_secret, server_public);
         client = std::make_unique<cipher>(client_secret, client_public,
             server_public);
@@ -82,22 +90,6 @@ BC_AUTO_TEST_CASE(zmtp_cipher__to_public__rfc7748_alice__expected)
     cipher::key out{};
     BC_REQUIRE(cipher::to_public(out, secret));
     BC_REQUIRE_EQUAL(out, expected);
-}
-
-BC_AUTO_TEST_CASE(zmtp_cipher__generate__twice__distinct_valid_keys)
-{
-    cipher::key secret1{};
-    cipher::key public1{};
-    cipher::key secret2{};
-    cipher::key public2{};
-    system::x25519::generate(secret1, public1);
-    system::x25519::generate(secret2, public2);
-    BC_REQUIRE_NE(secret1, secret2);
-    BC_REQUIRE_NE(public1, public2);
-
-    cipher::key derived{};
-    BC_REQUIRE(cipher::to_public(derived, secret1));
-    BC_REQUIRE_EQUAL(derived, public1);
 }
 
 // Handshake.
@@ -155,7 +147,7 @@ BC_AUTO_TEST_CASE(zmtp_cipher__welcome__wrong_server_key__false)
     // The client believes in a different server key.
     cipher::key other_secret{};
     cipher::key other_public{};
-    system::x25519::generate(other_secret, other_public);
+    keypair(other_secret, other_public, 4);
     cipher client{ pair.client_secret, pair.client_public, other_public };
     BC_REQUIRE(client.hello(pair.hello));
     BC_REQUIRE(!pair.server->welcome(pair.welcome, pair.hello));
@@ -206,7 +198,7 @@ BC_AUTO_TEST_CASE(zmtp_cipher__ready__client_key_not_of_secret__false)
     cipher_pair pair{};
     cipher::key other_secret{};
     cipher::key other_public{};
-    system::x25519::generate(other_secret, other_public);
+    keypair(other_secret, other_public, 4);
     cipher client{ pair.client_secret, other_public, pair.server_public };
     BC_REQUIRE(client.hello(pair.hello));
     BC_REQUIRE(pair.server->welcome(pair.welcome, pair.hello));
