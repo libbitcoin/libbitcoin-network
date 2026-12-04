@@ -382,6 +382,7 @@ private:
     bool batched_{};
     bool parted_{};
     bool opened_{};
+    bool closing_{};
 };
 
 } // namespace network
