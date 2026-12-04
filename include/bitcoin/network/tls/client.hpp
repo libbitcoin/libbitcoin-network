@@ -95,6 +95,7 @@ private:
     system::data_chunk session_{};
     system::secp256r1::secret_t secret256_{};
     system::secp384r1::secret_t secret384_{};
+    system::mlkem768::private_t secret768_{};
 
     // Handshake state.
     codes shared_;

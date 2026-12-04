@@ -72,6 +72,16 @@ struct server384_setup
     tls::context context{};
 };
 
+// Offset of pattern in data at or after start (data size if absent).
+static size_t find_of(const data_chunk& data, const data_chunk& pattern,
+    size_t start=zero)
+{
+    const auto from = std::next(data.cbegin(), start);
+    const auto found = std::search(from, data.cend(), pattern.cbegin(),
+        pattern.cend());
+    return std::distance(data.cbegin(), found);
+}
+
 // handshake
 
 BC_AUTO_TEST_CASE(tls_server__handshake__default__established_aes)
@@ -478,6 +488,43 @@ BC_AUTO_TEST_CASE(tls_server__receive__split_records__established)
 
     exchange(client, server);
     BC_REQUIRE(server.is_established());
+}
+
+BC_AUTO_TEST_CASE(tls_server__receive__x25519mlkem768_share_unreduced__illegal_parameter)
+{
+    const server_setup setup{};
+    tls::server server{ setup.context };
+    const client_setup config{};
+    tls::client client{ config.context };
+    auto hello = std::move(client.output());
+    const auto entry = base16_chunk("11ec04c0");
+    const auto at = find_of(hello, entry) + entry.size();
+    BC_REQUIRE(add1(at) < hello.size());
+
+    hello[at] = 0xff;
+    hello[add1(at)] = 0xff;
+    BC_REQUIRE(!server.receive(hello));
+    BC_REQUIRE_EQUAL(server.failure(), alert::illegal_parameter);
+}
+
+BC_AUTO_TEST_CASE(tls_server__receive__x25519mlkem768_share_size__illegal_parameter)
+{
+    const server_setup setup{};
+    tls::server server{ setup.context };
+    const client_setup config{};
+    tls::client client{ config.context };
+    auto hello = std::move(client.output());
+    const auto entry = base16_chunk("11ec04c0");
+    const auto hybrid = find_of(hello, entry);
+    const auto classic = find_of(hello, base16_chunk("001d0020"), hybrid + entry.size() + sizeof(mlkem768::public_t) + x25519::key_size);
+    BC_REQUIRE(add1(classic) < hello.size());
+
+    hello[hybrid] = 0x00;
+    hello[add1(hybrid)] = 0x1d;
+    hello[classic] = 0x11;
+    hello[add1(classic)] = 0xec;
+    BC_REQUIRE(!server.receive(hello));
+    BC_REQUIRE_EQUAL(server.failure(), alert::illegal_parameter);
 }
 
 // client authentication

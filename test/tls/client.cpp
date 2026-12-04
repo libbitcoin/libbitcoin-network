@@ -194,7 +194,7 @@ BC_AUTO_TEST_CASE(tls_client__handshake__default__established)
     BC_REQUIRE(!client.is_retried());
     BC_REQUIRE(!client.is_requested());
     BC_REQUIRE_EQUAL(client.suite(), aes_128_gcm_sha256);
-    BC_REQUIRE_EQUAL(client.group(), x25519_group);
+    BC_REQUIRE_EQUAL(client.group(), x25519_mlkem768_group);
     BC_REQUIRE_EQUAL(client.peer().size(), 1u);
     BC_REQUIRE_EQUAL(client.peer().front().encoding, server_identity().certificate.encoding);
 }
@@ -350,7 +350,7 @@ BC_AUTO_TEST_CASE(tls_client__handshake__no_share__retried_established)
 
     BC_REQUIRE(client.is_retried());
     BC_REQUIRE(client.is_established());
-    BC_REQUIRE_EQUAL(client.group(), x25519_group);
+    BC_REQUIRE_EQUAL(client.group(), x25519_mlkem768_group);
 }
 
 BC_AUTO_TEST_CASE(tls_client__handshake__requested_without_certificate__established)
@@ -468,6 +468,16 @@ BC_AUTO_TEST_CASE(tls_client__server_hello__unshared_group__illegal_parameter)
     BC_REQUIRE_EQUAL(client.failure(), alert::illegal_parameter);
 }
 
+BC_AUTO_TEST_CASE(tls_client__server_hello__x25519mlkem768_short_share__illegal_parameter)
+{
+    const client_setup config{};
+    tls::client client{ config.context };
+    const auto session = session_of(client.output());
+    const auto extensions = splice(versions_extension(), share_extension(x25519_mlkem768_group, x25519_share()));
+    BC_REQUIRE(!client.receive(hello_record(session, extensions)));
+    BC_REQUIRE_EQUAL(client.failure(), alert::illegal_parameter);
+}
+
 BC_AUTO_TEST_CASE(tls_client__server_hello__without_key_share__missing_extension)
 {
     const client_setup config{};
@@ -496,6 +506,26 @@ BC_AUTO_TEST_CASE(tls_client__retry__shared_group__illegal_parameter)
     const auto extensions = splice(versions_extension(), retry_extension(x25519_group));
     BC_REQUIRE(!client.receive(hello_record(session, extensions, retry_random)));
     BC_REQUIRE_EQUAL(client.failure(), alert::illegal_parameter);
+}
+
+BC_AUTO_TEST_CASE(tls_client__retry__x25519mlkem768__share_sent)
+{
+    client_setup config{};
+    auto offer = config.context.offered();
+    offer.shares = { x25519_group };
+    config.context.set_offer(offer);
+    tls::client client{ config.context };
+    const auto session = session_of(client.output());
+    client.output().clear();
+    const auto extensions = splice(versions_extension(), retry_extension(x25519_mlkem768_group));
+    const auto received = client.receive(hello_record(session, extensions, retry_random));
+    const auto& hello = client.output();
+    const auto share = base16_chunk("11ec04c0");
+    const auto sent = std::search(hello.cbegin(), hello.cend(), share.cbegin(), share.cend()) != hello.cend();
+
+    BC_REQUIRE(received);
+    BC_REQUIRE(sent);
+    BC_REQUIRE(client.is_retried());
 }
 
 BC_AUTO_TEST_CASE(tls_client__retry__unoffered_group__illegal_parameter)
