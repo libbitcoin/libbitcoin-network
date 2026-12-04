@@ -23,8 +23,8 @@
 // ----------------------------------------------------------------------------
 // Cipher suites:   TLS_AES_128_GCM_SHA256, TLS_AES_256_GCM_SHA384,
 //                  TLS_CHACHA20_POLY1305_SHA256.
-// Key exchange:    X25519, P-256, P-384 (HelloRetryRequest for preferred
-//                  mutual group when client shares none).
+// Key exchange:    X25519MLKEM768, X25519, P-256, P-384 (HelloRetryRequest for
+//                  preferred mutual group when client shares none).
 // Signing:         ECDSA P-256/SHA-256 or P-384/SHA-384 (constant time,
 //                  rfc6979 nonce).
 // Verify:          ECDSA P-256/SHA-256, P-384/SHA-384, client also RSA-PSS

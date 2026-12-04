@@ -44,8 +44,9 @@ constexpr std::array<uint16_t, 3> preferred_suites
     chacha20_poly1305_sha256
 };
 
-constexpr std::array<uint16_t, 3> preferred_groups
+constexpr std::array<uint16_t, 4> preferred_groups
 {
+    x25519_mlkem768_group,
     x25519_group,
     secp256r1_group,
     secp384r1_group
@@ -102,6 +103,40 @@ static bool nist_exchange(data_chunk& shared, data_chunk& own,
     wipe(secret);
     wipe(value);
     return valid;
+}
+
+// Shared secret and own key_share of ml-kem encapsulation to peer key and
+// x25519 of ephemeral secret, ml-kem first, false if peer share is not valid.
+static bool hybrid_exchange(data_chunk& shared, data_chunk& own,
+    const const_byte_span& share, const x25519::key& secret) NOEXCEPT
+{
+    mlkem768::public_t key{};
+    x25519::key peer{};
+    if (share.size() != key.size() + peer.size())
+        return false;
+
+    const auto middle = std::next(share.begin(), key.size());
+    std::copy(share.begin(), middle, key.begin());
+    std::copy(middle, share.end(), peer.begin());
+
+    mlkem768::seed_t message{};
+    maybe_random::fill(message);
+
+    x25519::key value{}, point{};
+    mlkem768::shared_t kem{};
+    mlkem768::ciphertext_t ciphertext{};
+    const auto valid = mlkem768::encapsulate(kem, ciphertext, key, message);
+    const auto agreed = x25519::multiply(value, secret, peer);
+    x25519::multiply(point, secret);
+
+    shared = to_chunk(kem);
+    shared.insert(shared.cend(), value.cbegin(), value.cend());
+    own = to_chunk(ciphertext);
+    own.insert(own.cend(), point.cbegin(), point.cend());
+    wipe(message);
+    wipe(kem);
+    wipe(value);
+    return valid && agreed;
 }
 
 static server::random make_random() NOEXCEPT
@@ -547,6 +582,9 @@ bool server::exchange(data_chunk& shared, data_chunk& own,
 
     if (group_ == secp384r1_group)
         return nist_exchange<secp384r1>(shared, own, share);
+
+    if (group_ == x25519_mlkem768_group)
+        return hybrid_exchange(shared, own, share, secret_);
 
     x25519::key peer{}, value{}, point{};
     if (share.size() != peer.size())

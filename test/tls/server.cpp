@@ -256,6 +256,22 @@ BC_AUTO_TEST_CASE(tls_server__handshake__share_of_less_preferred_group__not_retr
     BC_REQUIRE_EQUAL(server.group(), secp384r1_group);
 }
 
+BC_AUTO_TEST_CASE(tls_server__handshake__x25519_only__established_x25519)
+{
+    const server_setup setup{};
+    tls::server server{ setup.context };
+    client_setup config{};
+    auto offer = config.context.offered();
+    offer.groups = { x25519_group };
+    offer.shares = { x25519_group };
+    config.context.set_offer(offer);
+    tls::client client{ config.context };
+    exchange(client, server);
+    BC_REQUIRE(!client.is_retried());
+    BC_REQUIRE(server.is_established());
+    BC_REQUIRE_EQUAL(server.group(), x25519_group);
+}
+
 BC_AUTO_TEST_CASE(tls_server__handshake__secp384r1_server__established)
 {
     const server384_setup setup{};
