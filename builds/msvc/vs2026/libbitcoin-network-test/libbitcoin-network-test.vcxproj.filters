@@ -192,6 +192,9 @@
     <ClCompile Include="..\..\..\..\test\io\context.cpp">
       <Filter>src\io</Filter>
     </ClCompile>
+    <ClCompile Include="..\..\..\..\test\io\serial.cpp">
+      <Filter>src\io</Filter>
+    </ClCompile>
     <ClCompile Include="..\..\..\..\test\io\socket.cpp">
       <Filter>src\io</Filter>
     </ClCompile>

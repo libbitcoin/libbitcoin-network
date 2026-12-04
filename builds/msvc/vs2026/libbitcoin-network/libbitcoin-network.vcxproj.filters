@@ -294,6 +294,12 @@
     <ClCompile Include="..\..\..\..\src\io\scheduler.cpp">
       <Filter>src\io</Filter>
     </ClCompile>
+    <ClCompile Include="..\..\..\..\src\io\serial.cpp">
+      <Filter>src\io</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\..\..\src\io\serial_linux.cpp">
+      <Filter>src\io</Filter>
+    </ClCompile>
     <ClCompile Include="..\..\..\..\src\io\socket.cpp">
       <Filter>src\io</Filter>
     </ClCompile>
@@ -960,6 +966,9 @@
       <Filter>include\bitcoin\network\io</Filter>
     </ClInclude>
     <ClInclude Include="..\..\..\..\include\bitcoin\network\io\operations.hpp">
+      <Filter>include\bitcoin\network\io</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\..\..\include\bitcoin\network\io\serial.hpp">
       <Filter>include\bitcoin\network\io</Filter>
     </ClInclude>
     <ClInclude Include="..\..\..\..\include\bitcoin\network\io\socket.hpp">
@@ -1663,6 +1672,9 @@
       <Filter>include\bitcoin\network\impl\channels</Filter>
     </None>
     <None Include="..\..\..\..\include\bitcoin\network\impl\io\operations.ipp">
+      <Filter>include\bitcoin\network\impl\io</Filter>
+    </None>
+    <None Include="..\..\..\..\include\bitcoin\network\impl\io\serial.ipp">
       <Filter>include\bitcoin\network\impl\io</Filter>
     </None>
     <None Include="..\..\..\..\include\bitcoin\network\impl\io\socket.ipp">

@@ -38,7 +38,7 @@ namespace detail {
 
 struct operation;
 
-/// The state of an open socket, shared by its operations.
+/// The state of an open socket or device, shared by its operations.
 struct descriptor
 {
     descriptor(detail::scheduler& scheduler) NOEXCEPT
@@ -51,6 +51,9 @@ struct descriptor
     bool v6{};
     bool bound{};
     bool non_blocking{};
+
+    // A device (file) handle, not a socket.
+    bool file{};
 
     // Incremented by cancel and close, so failure of operation started before
     // is reported as operation_canceled.
@@ -139,6 +142,10 @@ public:
     bool adopt(const descriptor_ptr& descriptor, native_socket socket,
         bool v6, int& native) NOEXCEPT;
 
+    /// Register an opened device into the closed descriptor.
+    bool attach(const descriptor_ptr& descriptor, native_socket handle,
+        int& native) NOEXCEPT;
+
     /// Cancel pending operations (complete with operation_canceled).
     void cancel(descriptor& descriptor) NOEXCEPT;
 
@@ -160,6 +167,7 @@ private:
 #if defined(HAVE_WINDOWS)
     void start_read(operation* op) NOEXCEPT;
     void start_write(operation* op) NOEXCEPT;
+    void start_file(operation* op, bool write) NOEXCEPT;
     void start_accept(operation* op) NOEXCEPT;
     void start_connect(operation* op) NOEXCEPT;
     void finish_accept(operation* op) NOEXCEPT;

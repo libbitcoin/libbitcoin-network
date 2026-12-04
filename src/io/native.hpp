@@ -90,6 +90,9 @@ system::ip::endpoint to_endpoint(const sockaddr* address) NOEXCEPT;
 /// Close the socket, ignoring errors.
 void close_socket(native_socket socket) NOEXCEPT;
 
+/// Close the device (file) handle, ignoring errors.
+void close_file(native_socket handle) NOEXCEPT;
+
 /// Create a stream socket of the family (nonblocking on posix).
 native_socket create_socket(bool v6, int& native) NOEXCEPT;
 
@@ -98,6 +101,11 @@ bool set_blocking(native_socket socket, bool blocking, int& native) NOEXCEPT;
 
 /// Wait until the socket is readable (or writable), true unless failed.
 bool wait_ready(native_socket socket, bool write, int& native) NOEXCEPT;
+
+#if defined(HAVE_LINUX)
+/// Set any input and output rate of a terminal device (termios2).
+bool set_speed(native_socket handle, uint32_t rate, int& native) NOEXCEPT;
+#endif
 
 } // namespace detail
 } // namespace io

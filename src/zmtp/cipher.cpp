@@ -55,6 +55,16 @@ constexpr size_t hello_content = 64;
 // Keys.
 // ----------------------------------------------------------------------------
 
+// Transient secret from maybe_random, and its public key.
+static void generate(cipher::key& secret, cipher::key& point) NOEXCEPT
+{
+    do
+    {
+        maybe_random::fill(secret);
+    }
+    while (!x25519::multiply(point, secret));
+}
+
 bool cipher::to_public(key& public_key, const key& secret) NOEXCEPT
 {
     return x25519::multiply(public_key, secret);
@@ -190,7 +200,7 @@ bool cipher::hello(data_chunk& out) NOEXCEPT
 
     // The transient keypair and the (C' -> S) box.
     key shared{};
-    x25519::generate(transient_secret_, transient_public_, false);
+    generate(transient_secret_, transient_public_);
     if (!derive(shared, transient_secret_, peer_))
         return false;
 
@@ -246,7 +256,7 @@ bool cipher::welcome(data_chunk& out, const span& hello) NOEXCEPT
         return false;
 
     // The transient keypair and cookie key are per connection.
-    x25519::generate(transient_secret_, transient_public_, false);
+    generate(transient_secret_, transient_public_);
     maybe_random::fill(cookie_key_);
 
     // The cookie holds the connection state under the cookie key.

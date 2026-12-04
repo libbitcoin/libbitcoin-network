@@ -48,12 +48,13 @@ public:
 
         codes groups
         {
+            x25519_mlkem768_group,
             x25519_group,
             secp256r1_group,
             secp384r1_group
         };
 
-        codes shares{ x25519_group };
+        codes shares{ x25519_mlkem768_group, x25519_group };
 
         codes algorithms
         {

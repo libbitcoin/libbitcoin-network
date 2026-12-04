@@ -84,6 +84,18 @@ static void write_extension(writer& out, uint16_t type,
     out.write_vector_16(data);
 }
 
+// Ephemeral secret in [1, n - 1] from maybe_random, and its public key.
+template <typename Curve>
+static void nist_generate(typename Curve::secret_t& secret,
+    typename Curve::point_t& point) NOEXCEPT
+{
+    do
+    {
+        maybe_random::fill(secret);
+    }
+    while (!Curve::public_key(point, secret));
+}
+
 template <typename Curve>
 static bool nist_agree(data_chunk& shared,
     const typename Curve::secret_t& secret,
@@ -99,6 +111,33 @@ static bool nist_agree(data_chunk& shared,
     shared = to_chunk(value);
     wipe(value);
     return valid;
+}
+
+// Shared secret of ml-kem decapsulation of peer ciphertext and x25519 of
+// ephemeral secret, ml-kem first, false if peer share is not valid.
+static bool hybrid_agree(data_chunk& shared,
+    const mlkem768::private_t& private_key, const x25519::key& secret,
+    const const_byte_span& peer) NOEXCEPT
+{
+    mlkem768::ciphertext_t ciphertext{};
+    x25519::key point{};
+    if (peer.size() != ciphertext.size() + point.size())
+        return false;
+
+    const auto middle = std::next(peer.begin(), ciphertext.size());
+    std::copy(peer.begin(), middle, ciphertext.begin());
+    std::copy(middle, peer.end(), point.begin());
+
+    x25519::key value{};
+    mlkem768::shared_t kem{};
+    const auto valid = mlkem768::decapsulate(kem, private_key, ciphertext);
+    const auto agreed = x25519::multiply(value, secret, point);
+
+    shared = to_chunk(kem);
+    shared.insert(shared.cend(), value.cbegin(), value.cend());
+    wipe(kem);
+    wipe(value);
+    return valid && agreed;
 }
 
 static client::random make_random() NOEXCEPT
@@ -137,6 +176,7 @@ client::~client() NOEXCEPT
     wipe(secret_);
     wipe(secret256_);
     wipe(secret384_);
+    wipe(secret768_);
 }
 
 // Properties.
@@ -639,21 +679,36 @@ data_chunk client::share(uint16_t group) NOEXCEPT
     if (group == secp256r1_group)
     {
         secp256r1::point_t point{};
-        secret256_ = secp256r1::generate();
-        secp256r1::public_key(point, secret256_);
+        nist_generate<secp256r1>(secret256_, point);
         return to_chunk(point);
     }
 
     if (group == secp384r1_group)
     {
         secp384r1::point_t point{};
-        secret384_ = secp384r1::generate();
-        secp384r1::public_key(point, secret384_);
+        nist_generate<secp384r1>(secret384_, point);
         return to_chunk(point);
     }
 
     x25519::key point{};
     x25519::multiply(point, secret_);
+
+    if (group == x25519_mlkem768_group)
+    {
+        mlkem768::seed_t d{}, z{};
+        maybe_random::fill(d);
+        maybe_random::fill(z);
+
+        mlkem768::public_t public_key{};
+        mlkem768::generate(public_key, secret768_, d, z);
+        wipe(d);
+        wipe(z);
+
+        auto out = to_chunk(public_key);
+        out.insert(out.cend(), point.cbegin(), point.cend());
+        return out;
+    }
+
     return to_chunk(point);
 }
 
@@ -665,6 +720,9 @@ bool client::agree(data_chunk& shared, uint16_t group,
 
     if (group == secp384r1_group)
         return nist_agree<secp384r1>(shared, secret384_, peer);
+
+    if (group == x25519_mlkem768_group)
+        return hybrid_agree(shared, secret768_, secret_, peer);
 
     x25519::key point{}, value{};
     if (peer.size() != point.size())

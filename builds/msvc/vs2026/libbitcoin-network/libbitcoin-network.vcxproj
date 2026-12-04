@@ -140,6 +140,8 @@
     </ClCompile>
     <ClCompile Include="..\..\..\..\src\io\native.cpp" />
     <ClCompile Include="..\..\..\..\src\io\scheduler.cpp" />
+    <ClCompile Include="..\..\..\..\src\io\serial.cpp" />
+    <ClCompile Include="..\..\..\..\src\io\serial_linux.cpp" />
     <ClCompile Include="..\..\..\..\src\io\socket.cpp">
       <ObjectFileName>$(IntDir)src_io_socket.obj</ObjectFileName>
     </ClCompile>
@@ -414,6 +416,7 @@
     <ClInclude Include="..\..\..\..\include\bitcoin\network\io\context.hpp" />
     <ClInclude Include="..\..\..\..\include\bitcoin\network\io\io.hpp" />
     <ClInclude Include="..\..\..\..\include\bitcoin\network\io\operations.hpp" />
+    <ClInclude Include="..\..\..\..\include\bitcoin\network\io\serial.hpp" />
     <ClInclude Include="..\..\..\..\include\bitcoin\network\io\socket.hpp" />
     <ClInclude Include="..\..\..\..\include\bitcoin\network\io\steady_timer.hpp" />
     <ClInclude Include="..\..\..\..\include\bitcoin\network\io\strand.hpp" />
@@ -647,6 +650,7 @@
     <None Include="..\..\..\..\include\bitcoin\network\impl\async\unsubscriber.ipp" />
     <None Include="..\..\..\..\include\bitcoin\network\impl\channels\channel_rpc.ipp" />
     <None Include="..\..\..\..\include\bitcoin\network\impl\io\operations.ipp" />
+    <None Include="..\..\..\..\include\bitcoin\network\impl\io\serial.ipp" />
     <None Include="..\..\..\..\include\bitcoin\network\impl\io\socket.ipp" />
     <None Include="..\..\..\..\include\bitcoin\network\impl\messages\http\operations.ipp" />
     <None Include="..\..\..\..\include\bitcoin\network\impl\messages\http\parser.ipp" />

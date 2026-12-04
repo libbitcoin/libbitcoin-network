@@ -28,9 +28,9 @@ namespace network {
 namespace tls {
 
 /// TLS 1.3 server connection (rfc8446), no psk or early data.
-/// x25519/P-256/P-384 exchange, ECDSA P-256/P-384 server authentication,
-/// optional client authentication (P-256/P-384), AES-GCM or ChaCha20-Poly1305.
-/// Not thread safe.
+/// x25519mlkem768/x25519/P-256/P-384 exchange, ECDSA P-256/P-384 server
+/// authentication, optional client authentication (P-256/P-384), AES-GCM or
+/// ChaCha20-Poly1305. Not thread safe.
 class BCT_API server final
   : public connection
 {

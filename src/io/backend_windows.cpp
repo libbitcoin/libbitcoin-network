@@ -225,6 +225,17 @@ bool backend::adopt(const descriptor_ptr& descriptor, native_socket socket,
     return true;
 }
 
+bool backend::attach(const descriptor_ptr& descriptor, native_socket handle,
+    int& native) NOEXCEPT
+{
+    if (!associate(handle, native))
+        return false;
+
+    descriptor->handle = handle;
+    descriptor->file = true;
+    return true;
+}
+
 void backend::cancel(descriptor& descriptor) NOEXCEPT
 {
     ++descriptor.cancels;
@@ -235,9 +246,14 @@ void backend::cancel(descriptor& descriptor) NOEXCEPT
 void backend::close(descriptor& descriptor) NOEXCEPT
 {
     cancel(descriptor);
-    close_socket(descriptor.handle);
+    if (descriptor.file)
+        close_file(descriptor.handle);
+    else
+        close_socket(descriptor.handle);
+
     descriptor.handle = invalid_socket;
     descriptor.bound = false;
+    descriptor.file = false;
 }
 
 // private
@@ -298,6 +314,12 @@ void backend::start_read(operation* op) NOEXCEPT
         return;
     }
 
+    if (op->owner->file)
+    {
+        start_file(op, false);
+        return;
+    }
+
     DWORD flags{};
     if (::WSARecv(op->owner->handle, op->buffers.data(),
         possible_narrow_cast<DWORD>(op->buffers.size()), nullptr, &flags,
@@ -319,12 +341,42 @@ void backend::start_write(operation* op) NOEXCEPT
         return;
     }
 
+    if (op->owner->file)
+    {
+        start_file(op, true);
+        return;
+    }
+
     if (::WSASend(op->owner->handle, op->buffers.data(),
         possible_narrow_cast<DWORD>(op->buffers.size()), nullptr, 0,
         &op->overlapped, nullptr) == SOCKET_ERROR)
     {
         const auto native = last_error();
         if (native != WSA_IO_PENDING)
+            fail(op, native);
+    }
+}
+
+// private
+// A device transfers only the first nonempty buffer of the operation.
+void backend::start_file(operation* op, bool write) NOEXCEPT
+{
+    // Requested bytes are nonzero, so some buffer is nonempty.
+    auto buffer = op->buffers.begin();
+    while (is_zero(buffer->len))
+        ++buffer;
+
+    const auto handle = reinterpret_cast<HANDLE>(op->owner->handle);
+    const auto result = write ?
+        ::WriteFile(handle, buffer->buf, buffer->len, nullptr,
+            &op->overlapped) :
+        ::ReadFile(handle, buffer->buf, buffer->len, nullptr,
+            &op->overlapped);
+
+    if (result == FALSE)
+    {
+        const auto native = sign_cast<int>(::GetLastError());
+        if (native != ERROR_IO_PENDING)
             fail(op, native);
     }
 }

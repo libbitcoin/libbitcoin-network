@@ -227,9 +227,9 @@ BC_AUTO_TEST_CASE(tls_context__construct__default__client_offer_not_ready)
     const tls::context context{};
     const auto& offer = context.offered();
     BC_REQUIRE_EQUAL(offer.suites.size(), 3u);
-    BC_REQUIRE_EQUAL(offer.groups.size(), 3u);
-    BC_REQUIRE_EQUAL(offer.shares.size(), 1u);
-    BC_REQUIRE_EQUAL(offer.shares.front(), x25519_group);
+    BC_REQUIRE_EQUAL(offer.groups.size(), 4u);
+    BC_REQUIRE_EQUAL(offer.shares.size(), 2u);
+    BC_REQUIRE_EQUAL(offer.shares.front(), x25519_mlkem768_group);
     BC_REQUIRE_EQUAL(offer.algorithms.size(), 5u);
     BC_REQUIRE_EQUAL(offer.session, 32u);
     BC_REQUIRE(context.name().empty());

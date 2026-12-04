@@ -130,6 +130,7 @@
     <ClCompile Include="..\..\..\..\test\io\context.cpp">
       <ObjectFileName>$(IntDir)test_io_context.obj</ObjectFileName>
     </ClCompile>
+    <ClCompile Include="..\..\..\..\test\io\serial.cpp" />
     <ClCompile Include="..\..\..\..\test\io\socket.cpp">
       <ObjectFileName>$(IntDir)test_io_socket.obj</ObjectFileName>
     </ClCompile>
