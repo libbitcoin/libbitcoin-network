@@ -138,6 +138,9 @@ public:
     /// Open a socket of the family into the closed descriptor.
     bool open(const descriptor_ptr& descriptor, bool v6, int& native) NOEXCEPT;
 
+    /// Open a Unix domain stream socket into the closed descriptor.
+    bool open_unix(const descriptor_ptr& descriptor, int& native) NOEXCEPT;
+
     /// Register an accepted socket into the closed descriptor.
     bool adopt(const descriptor_ptr& descriptor, native_socket socket,
         bool v6, int& native) NOEXCEPT;

@@ -258,6 +258,11 @@ ip::endpoint to_endpoint(const sockaddr* address) NOEXCEPT
         return { ip::ipv4{ bytes }, ntohs(value.sin_port) };
     }
 
+#if !defined(HAVE_WINDOWS)
+    if (address->sa_family == AF_UNIX)
+        return { ip::ipv4::loopback(), zero };
+#endif
+
     return {};
 }
 
@@ -306,6 +311,35 @@ native_socket create_socket(bool v6, int& native) NOEXCEPT
     }
 
     // Close on exec, nonblocking, and (on apple) no SIGPIPE.
+    ::fcntl(socket, F_SETFD, FD_CLOEXEC);
+#if defined(SO_NOSIGPIPE)
+    const int enable{ 1 };
+    ::setsockopt(socket, SOL_SOCKET, SO_NOSIGPIPE, &enable, sizeof(enable));
+#endif
+    if (!set_blocking(socket, false, native))
+    {
+        close_socket(socket);
+        return invalid_socket;
+    }
+
+    native = 0;
+    return socket;
+#endif
+}
+
+native_socket create_unix_socket(int& native) NOEXCEPT
+{
+#if defined(HAVE_WINDOWS)
+    native = WSAESOCKTNOSUPPORT;
+    return invalid_socket;
+#else
+    const auto socket = ::socket(AF_UNIX, SOCK_STREAM, 0);
+    if (socket == invalid_socket)
+    {
+        native = last_error();
+        return socket;
+    }
+
     ::fcntl(socket, F_SETFD, FD_CLOEXEC);
 #if defined(SO_NOSIGPIPE)
     const int enable{ 1 };

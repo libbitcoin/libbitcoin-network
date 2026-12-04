@@ -63,6 +63,33 @@ code acceptor::start(const config::authority& local) NOEXCEPT
     return start(local.to_endpoint());
 }
 
+code acceptor::start_unix(const std::string& path) NOEXCEPT
+{
+    if (!stopped_)
+        return error::operation_failed;
+
+    code ec{};
+    acceptor_.open_unix(ec);
+
+    if (!ec)
+        acceptor_.bind_unix(path, ec);
+
+    if (!ec)
+        acceptor_.listen(ec);
+
+    if (!ec)
+    {
+        stopped_ = false;
+    }
+    else
+    {
+        code ignore;
+        acceptor_.close(ignore);
+    }
+
+    return ec;
+}
+
 // protected
 code acceptor::start(const io::endpoint& point) NOEXCEPT
 {
@@ -107,7 +134,7 @@ void acceptor::stop() NOEXCEPT
 
     // Posts handle_accept to strand (if not already posted).
     code ignore;
-    acceptor_.cancel(ignore);
+    acceptor_.close(ignore);
     stopped_ = true;
 }
 

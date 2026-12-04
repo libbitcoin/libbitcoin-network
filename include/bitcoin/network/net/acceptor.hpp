@@ -60,6 +60,9 @@ public:
     /// Start the listener on the specified ip address and port (call once).
     virtual code start(const config::authority& local) NOEXCEPT;
 
+    /// Start the listener on the specified Unix domain socket path (call once).
+    virtual code start_unix(const std::string& path) NOEXCEPT;
+
     /// Cancel work (idempotent), handler signals completion.
     virtual void stop() NOEXCEPT;
 

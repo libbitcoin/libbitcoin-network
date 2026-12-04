@@ -42,6 +42,7 @@
     #include <sys/socket.h>
     #include <sys/types.h>
     #include <sys/uio.h>
+    #include <sys/un.h>
     #include <unistd.h>
 #endif
 
@@ -95,6 +96,9 @@ void close_file(native_socket handle) NOEXCEPT;
 
 /// Create a stream socket of the family (nonblocking on posix).
 native_socket create_socket(bool v6, int& native) NOEXCEPT;
+
+/// Create a Unix domain stream socket (nonblocking on posix).
+native_socket create_unix_socket(int& native) NOEXCEPT;
 
 /// Make a socket nonblocking (or blocking).
 bool set_blocking(native_socket socket, bool blocking, int& native) NOEXCEPT;

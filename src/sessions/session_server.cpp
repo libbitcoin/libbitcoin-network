@@ -80,9 +80,9 @@ void session_server::handle_started(const code& ec,
 
     LOGN("Accepting " << options_.connections << " " << name_
         << " connections on " << options_.binds.size()
-        << " clear and " << (options_.secure() ? options_.safes.size() : zero)
+        << " clear, " << (options_.secure() ? options_.safes.size() : zero)
         << " private" << (options_.authenticate() ? " authenticated" : "")
-        << " bindings.");
+        << ", and " << options_.ipcs.size() << " unix bindings.");
 
     if (options_.secure())
     {
@@ -92,6 +92,13 @@ void session_server::handle_started(const code& ec,
             handler(code);
             return;
         }
+    }
+
+    if (const auto code = do_accept_unix(options_.ipcs,
+        options_.clear_context()))
+    {
+        handler(code);
+        return;
     }
 
     handler(do_accept(options_.binds, options_.clear_context(), false));
@@ -136,6 +143,41 @@ code session_server::do_accept(const config::authorities& binds,
         });
 
         start_accept(error::success, acceptor, secure);
+    }
+
+    return error::success;
+}
+
+// private
+code session_server::do_accept_unix(const std::vector<std::string>& paths,
+    const socket::context& context) NOEXCEPT
+{
+    BC_ASSERT(stranded());
+
+    for (const auto& path: paths)
+    {
+        const auto acceptor = create_service(
+        {
+            .connect_timeout = network_settings().connect_timeout(options_),
+            .maximum_request = options_.maximum_request,
+            .minimum_buffer = options_.minimum_response,
+            .maximum_buffer = options_.maximum_buffer,
+            .context = context,
+            .role = role()
+        });
+
+        if (const auto ec = acceptor->start_unix(path))
+            return ec;
+
+        LOGN("Bound to unix " << name_ << " endpoint [" << path << "].");
+
+        subscribe_stop([=](const code&) NOEXCEPT
+        {
+            acceptor->stop();
+            return false;
+        });
+
+        start_accept(error::success, acceptor, false);
     }
 
     return error::success;

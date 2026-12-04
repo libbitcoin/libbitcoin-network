@@ -676,6 +676,19 @@ void acceptor::open(const tcp& protocol, code& ec) NOEXCEPT
     ec = to_code(native);
 }
 
+void acceptor::open_unix(code& ec) NOEXCEPT
+{
+    if (is_open())
+    {
+        ec = error::connect_failed;
+        return;
+    }
+
+    int native{};
+    backend_of(executor_).open_unix(descriptor_, native);
+    ec = to_code(native);
+}
+
 void acceptor::set_option(const reuse_address& option, code& ec) NOEXCEPT
 {
     ec = set_socket_option(descriptor_->handle, SOL_SOCKET, SO_REUSEADDR,
@@ -701,6 +714,67 @@ void acceptor::bind(const endpoint& point, code& ec) NOEXCEPT
     ec = error::success;
 }
 
+void acceptor::bind_unix(const std::string& path, code& ec) NOEXCEPT
+{
+#if defined(HAVE_WINDOWS)
+    ec = error::operation_failed;
+#else
+    if (path.empty())
+    {
+        ec = system::error::invalid_argument;
+        return;
+    }
+
+    sockaddr_un addr{};
+    addr.sun_family = AF_UNIX;
+    socklen_t len{};
+
+    const auto abstract = path.front() == '@';
+    if (abstract)
+    {
+        const auto name = path.substr(one);
+        if (name.empty() || name.size() >= sizeof(addr.sun_path) - one)
+        {
+            ec = system::error::invalid_argument;
+            return;
+        }
+
+        addr.sun_path[0] = '\0';
+        std::copy(name.begin(), name.end(), addr.sun_path + 1);
+        len = static_cast<socklen_t>(
+            offsetof(sockaddr_un, sun_path) + one + name.size());
+    }
+    else
+    {
+        if (path.size() >= sizeof(addr.sun_path))
+        {
+            ec = system::error::invalid_argument;
+            return;
+        }
+
+        // Remove stale socket file if present.
+        ::unlink(path.c_str());
+        std::copy(path.begin(), path.end(), addr.sun_path);
+        addr.sun_path[path.size()] = '\0';
+        len = static_cast<socklen_t>(
+            offsetof(sockaddr_un, sun_path) + path.size() + one);
+    }
+
+    if (!is_zero(::bind(descriptor_->handle,
+        reinterpret_cast<const sockaddr*>(&addr), len)))
+    {
+        ec = native_code();
+        return;
+    }
+
+    descriptor_->bound = true;
+    if (!abstract)
+        unix_path_ = path;
+
+    ec = error::success;
+#endif
+}
+
 void acceptor::listen(code& ec) NOEXCEPT
 {
     ec = !is_zero(::listen(descriptor_->handle, SOMAXCONN)) ? native_code() :
@@ -711,6 +785,14 @@ void acceptor::close(code& ec) NOEXCEPT
 {
     if (is_open())
         backend_of(executor_).close(*descriptor_);
+
+#if !defined(HAVE_WINDOWS)
+    if (!unix_path_.empty())
+    {
+        ::unlink(unix_path_.c_str());
+        unix_path_.clear();
+    }
+#endif
 
     ec = error::success;
 }

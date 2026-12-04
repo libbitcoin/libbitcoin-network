@@ -259,6 +259,26 @@ bool backend::open(const descriptor_ptr& descriptor, bool v6,
     return true;
 }
 
+bool backend::open_unix(const descriptor_ptr& descriptor,
+    int& native) NOEXCEPT
+{
+    const auto socket = create_unix_socket(native);
+    if (socket == invalid_socket)
+        return false;
+
+    descriptor->handle = socket;
+    descriptor->v6 = false;
+    descriptor->bound = false;
+    if (!add(descriptor, native))
+    {
+        close_socket(socket);
+        descriptor->handle = invalid_socket;
+        return false;
+    }
+
+    return true;
+}
+
 bool backend::adopt(const descriptor_ptr& descriptor, native_socket socket,
     bool v6, int& native) NOEXCEPT
 {
