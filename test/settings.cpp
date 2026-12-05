@@ -70,7 +70,7 @@ BC_AUTO_TEST_CASE(settings__construct__mainnet__expected)
     settings instance{ selection::mainnet };
     BC_REQUIRE(instance.network == selection::mainnet);
     BC_REQUIRE_EQUAL(instance.identifier, 3652501241u);
-    BC_REQUIRE_EQUAL(instance.outbound.seeds.size(), 10u);
+    BC_REQUIRE_EQUAL(instance.outbound.seeds.size(), 9u);
     BC_REQUIRE_EQUAL(instance.outbound.seeds.front().port(), 8333u);
     BC_REQUIRE_EQUAL(instance.outbound.connections, 100u);
     BC_REQUIRE_EQUAL(instance.outbound.connect_batch_size, 5u);
@@ -86,7 +86,7 @@ BC_AUTO_TEST_CASE(settings__construct__testnet3__expected)
     settings instance{ selection::testnet3 };
     BC_REQUIRE(instance.network == selection::testnet3);
     BC_REQUIRE_EQUAL(instance.identifier, 118034699u);
-    BC_REQUIRE_EQUAL(instance.outbound.seeds.size(), 5u);
+    BC_REQUIRE_EQUAL(instance.outbound.seeds.size(), 4u);
     BC_REQUIRE_EQUAL(instance.outbound.seeds.front().port(), 18333u);
     BC_REQUIRE_EQUAL(instance.outbound.connections, 50u);
     BC_REQUIRE_EQUAL(instance.outbound.connect_batch_size, 10u);
@@ -102,7 +102,7 @@ BC_AUTO_TEST_CASE(settings__construct__testnet4__expected)
     settings instance{ selection::testnet4 };
     BC_REQUIRE(instance.network == selection::testnet4);
     BC_REQUIRE_EQUAL(instance.identifier, 675223068u);
-    BC_REQUIRE_EQUAL(instance.outbound.seeds.size(), 4u);
+    BC_REQUIRE_EQUAL(instance.outbound.seeds.size(), 3u);
     BC_REQUIRE_EQUAL(instance.outbound.seeds.front().port(), 48333u);
     BC_REQUIRE_EQUAL(instance.outbound.connections, 50u);
     BC_REQUIRE_EQUAL(instance.outbound.connect_batch_size, 10u);
@@ -133,7 +133,7 @@ BC_AUTO_TEST_CASE(settings__construct__signet__expected)
     settings instance{ selection::signet };
     BC_REQUIRE(instance.network == selection::signet);
     BC_REQUIRE_EQUAL(instance.identifier, 1087308554u);
-    BC_REQUIRE_EQUAL(instance.outbound.seeds.size(), 4u);
+    BC_REQUIRE_EQUAL(instance.outbound.seeds.size(), 3u);
     BC_REQUIRE_EQUAL(instance.outbound.seeds.front().port(), 38333u);
     BC_REQUIRE_EQUAL(instance.outbound.connections, 100u);
     BC_REQUIRE_EQUAL(instance.outbound.connect_batch_size, 5u);
@@ -149,7 +149,7 @@ BC_AUTO_TEST_CASE(settings__construct__testnet5__expected)
     settings instance{ selection::testnet5 };
     BC_REQUIRE(instance.network == selection::testnet5);
     BC_REQUIRE_EQUAL(instance.identifier, 1163282758u);
-    BC_REQUIRE_EQUAL(instance.outbound.seeds.size(), 2u);
+    BC_REQUIRE_EQUAL(instance.outbound.seeds.size(), 1u);
     BC_REQUIRE_EQUAL(instance.outbound.seeds.front().port(), 18353u);
     BC_REQUIRE_EQUAL(instance.outbound.connections, 5u);
     BC_REQUIRE_EQUAL(instance.outbound.connect_batch_size, 1u);
@@ -733,7 +733,7 @@ BC_AUTO_TEST_CASE(settings__peer_outbound__mainnet__expected)
     BC_REQUIRE_EQUAL(instance.connect_batch_size, 5u);
     BC_REQUIRE_EQUAL(instance.host_pool_capacity, 10000u);
     BC_REQUIRE_EQUAL(instance.seeding_timeout_seconds, 30u);
-    BC_REQUIRE_EQUAL(instance.seeds.size(), 10u);
+    BC_REQUIRE_EQUAL(instance.seeds.size(), 9u);
     BC_REQUIRE_EQUAL(instance.minimum_address_count(), 500u);
     BC_REQUIRE(instance.seeding_timeout() == seconds(30));
 }
