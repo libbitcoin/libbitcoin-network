@@ -40,6 +40,7 @@
     #include <poll.h>
     #include <sys/ioctl.h>
     #include <sys/socket.h>
+    #include <sys/stat.h>
     #include <sys/types.h>
     #include <sys/uio.h>
     #include <sys/un.h>

@@ -19,6 +19,7 @@
 #include <bitcoin/network/io/socket.hpp>
 
 #include <atomic>
+#include <cstddef>
 #include <bitcoin/network/define.hpp>
 #include "backend.hpp"
 #include "native.hpp"
@@ -717,8 +718,15 @@ void acceptor::bind(const endpoint& point, code& ec) NOEXCEPT
 void acceptor::bind_unix(const std::string& path, code& ec) NOEXCEPT
 {
 #if defined(HAVE_WINDOWS)
-    ec = error::operation_failed;
+    (void)path;
+    ec = error::not_allowed;
 #else
+    if (!is_open())
+    {
+        ec = error::bad_stream;
+        return;
+    }
+
     if (path.empty())
     {
         ec = system::error::invalid_argument;
@@ -732,8 +740,9 @@ void acceptor::bind_unix(const std::string& path, code& ec) NOEXCEPT
     const auto abstract = path.front() == '@';
     if (abstract)
     {
+#if defined(__linux__)
         const auto name = path.substr(one);
-        if (name.empty() || name.size() >= sizeof(addr.sun_path) - one)
+        if (name.empty() || name.size() > sizeof(addr.sun_path) - one)
         {
             ec = system::error::invalid_argument;
             return;
@@ -743,21 +752,42 @@ void acceptor::bind_unix(const std::string& path, code& ec) NOEXCEPT
         std::copy(name.begin(), name.end(), addr.sun_path + 1);
         len = static_cast<socklen_t>(
             offsetof(sockaddr_un, sun_path) + one + name.size());
+#else
+        ec = error::not_allowed;
+        return;
+#endif
     }
     else
     {
-        if (path.size() >= sizeof(addr.sun_path))
+        if (path.size() >= sizeof(addr.sun_path) ||
+            path.find('\0') != std::string::npos)
         {
             ec = system::error::invalid_argument;
             return;
         }
 
-        // Remove stale socket file if present.
-        ::unlink(path.c_str());
         std::copy(path.begin(), path.end(), addr.sun_path);
         addr.sun_path[path.size()] = '\0';
         len = static_cast<socklen_t>(
             offsetof(sockaddr_un, sun_path) + path.size() + one);
+
+        // Remove stale socket file only if it is a socket with no active listener.
+        struct stat st{};
+        if (is_zero(::lstat(path.c_str(), &st)) && S_ISSOCK(st.st_mode))
+        {
+            int probe_native{};
+            const auto probe = create_unix_socket(probe_native);
+            if (probe != invalid_socket)
+            {
+                const auto connected = ::connect(probe,
+                    reinterpret_cast<const sockaddr*>(&addr), len);
+                const auto probe_err = is_zero(connected) ? 0 : last_error();
+                close_socket(probe);
+
+                if (probe_err == ECONNREFUSED)
+                    ::unlink(path.c_str());
+            }
+        }
     }
 
     if (!is_zero(::bind(descriptor_->handle,

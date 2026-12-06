@@ -215,7 +215,7 @@ bool backend::open(const descriptor_ptr& descriptor, bool v6,
 
 bool backend::open_unix(const descriptor_ptr&, int& native) NOEXCEPT
 {
-    native = WSAESOCKTNOSUPPORT;
+    native = WSAEOPNOTSUPP;
     return false;
 }
 

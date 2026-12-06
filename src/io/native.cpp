@@ -330,7 +330,7 @@ native_socket create_socket(bool v6, int& native) NOEXCEPT
 native_socket create_unix_socket(int& native) NOEXCEPT
 {
 #if defined(HAVE_WINDOWS)
-    native = WSAESOCKTNOSUPPORT;
+    native = WSAEOPNOTSUPP;
     return invalid_socket;
 #else
     const auto socket = ::socket(AF_UNIX, SOCK_STREAM, 0);

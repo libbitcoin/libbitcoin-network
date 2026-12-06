@@ -79,12 +79,14 @@ code acceptor::start_unix(const std::string& path) NOEXCEPT
 
     if (!ec)
     {
+        unix_path_ = path;
         stopped_ = false;
     }
     else
     {
         code ignore;
         acceptor_.close(ignore);
+        unix_path_.clear();
     }
 
     return ec;
@@ -135,6 +137,7 @@ void acceptor::stop() NOEXCEPT
     // Posts handle_accept to strand (if not already posted).
     code ignore;
     acceptor_.close(ignore);
+    unix_path_.clear();
     stopped_ = true;
 }
 
@@ -145,6 +148,12 @@ config::authority acceptor::local() const NOEXCEPT
 {
     BC_ASSERT(stranded());
     return { stopped_ ? system::ip::endpoint{} : acceptor_.local_endpoint() };
+}
+
+const std::string& acceptor::unix_path() const NOEXCEPT
+{
+    BC_ASSERT(stranded());
+    return unix_path_;
 }
 
 // protected

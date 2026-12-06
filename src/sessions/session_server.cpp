@@ -220,7 +220,9 @@ void session_server::handle_connected(const code& ec,
     // There was an error accepting the connection, so try again.
     if (ec)
     {
-        LOGF("Failed to accept " << (secure ? "private " : "clear ")
+        [[maybe_unused]] const auto kind = !acceptor->unix_path().empty() ?
+            "unix " : (secure ? "private " : "clear ");
+        LOGF("Failed to accept " << kind
             << name_ << " connection, " << ec.message());
         ////defer(BIND(start_accept, _1, acceptor, secure));
         start_accept(error::success, acceptor, secure);
@@ -253,17 +255,21 @@ void session_server::handle_accepted(const code& ec, const socket::ptr& socket,
         return;
     }
 
+    const auto is_unix = !acceptor->unix_path().empty();
+    [[maybe_unused]] const auto kind = is_unix ? "unix " :
+        (secure ? "private " : "clear ");
+
     if (ec)
     {
         BC_ASSERT_MSG(!socket || socket->stopped(), "unexpected socket");
-        LOGS("Failed to handshake " << (secure ? "private " : "clear ")
+        LOGS("Failed to handshake " << kind
             << name_ << " connection, " << ec.message());
         return;
     }
 
     if (!enabled())
     {
-        LOGS("Dropping " << (secure ? "private " : "clear ")
+        LOGS("Dropping " << kind
             << name_ << " connection (disabled).");
         socket->stop();
         return;
@@ -272,21 +278,21 @@ void session_server::handle_accepted(const code& ec, const socket::ptr& socket,
     // Must drop without responding, otherwise count will overflow.
     if (channel_count_ >= options_.connections)
     {
-        LOGS("Dropping " << (secure ? "private " : "clear ")
+        LOGS("Dropping " << kind
             << name_ << " connection [" << socket->endpoint()
             << "] (oversubscribed).");
         socket->stop();
         return;
     }
 
-    if (!whitelisted(socket->address()))
+    if (!is_unix && !whitelisted(socket->address()))
     {
         LOGV("Dropping not whitelisted client [" << socket->endpoint() << "].");
         socket->stop();
         return;
     }
 
-    if (blacklisted(socket->address()))
+    if (!is_unix && blacklisted(socket->address()))
     {
         LOGV("Dropping blacklisted client [" << socket->endpoint() << "].");
         socket->stop();
@@ -300,9 +306,17 @@ void session_server::handle_accepted(const code& ec, const socket::ptr& socket,
     channel_count_ = ceilinged_add(channel_count_, one);
     network_.set_connections(service_, channel_count_);
 
-    LOGS("Accepted " << (secure ? "private " : "clear ")
-        << name_ << " connection [" << channel->endpoint()
-        << "] on binding [" << acceptor->local() << "].");
+    if (is_unix)
+    {
+        LOGS("Accepted unix " << name_ << " connection on binding ["
+            << acceptor->unix_path() << "].");
+    }
+    else
+    {
+        LOGS("Accepted " << kind
+            << name_ << " connection [" << channel->endpoint()
+            << "] on binding [" << acceptor->local() << "].");
+    }
 
     start_channel(channel,
         BIND(handle_channel_start, _1, channel),

@@ -72,6 +72,9 @@ public:
     /// The local endpoint to which this acceptor is bound (requires strand).
     virtual config::authority local() const NOEXCEPT;
 
+    /// The bound Unix domain socket path, empty if not a Unix acceptor.
+    virtual const std::string& unix_path() const NOEXCEPT;
+
     /// Methods.
     /// -----------------------------------------------------------------------
     /// Subsequent accepts may only be attempted following handler invocation.
@@ -106,6 +109,7 @@ protected:
 
     // These are protected by strand.
     io::acceptor acceptor_;
+    std::string unix_path_{};
     bool stopped_{ true };
 
 private:
