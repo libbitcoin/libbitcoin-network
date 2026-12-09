@@ -110,7 +110,7 @@ void channel::resume() NOEXCEPT
     if (held_)
         held_.reset();
     else
-        receive();
+        do_receive();
 }
 
 bool channel::held() const NOEXCEPT
@@ -206,6 +206,10 @@ void channel::handle_gate(const code&) NOEXCEPT
 void channel::do_receive() NOEXCEPT
 {
     BC_ASSERT(stranded());
+
+    // A held channel (paused) is read again upon its resume.
+    if (held_)
+        return;
 
     // The reader detects peer close, so the watch is redundant while armed.
     monitor(false);

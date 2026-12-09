@@ -39,6 +39,22 @@ struct accessor
     }
 };
 
+// Counts armed reads.
+struct receiver
+  : public accessor
+{
+    using accessor::accessor;
+    using channel::open_gate;
+    using channel::close_gate;
+
+    void receive() NOEXCEPT override
+    {
+        ++receives;
+    }
+
+    size_t receives{};
+};
+
 struct timed_options
   : channel::options_t
 {
@@ -214,6 +230,40 @@ BC_AUTO_TEST_CASE(channel__pause__resume__held_then_released)
 
     BC_REQUIRE_EQUAL(states.get_future().get(), "01001");
     BC_REQUIRE(!channel_ptr->stopped());
+    channel_ptr->stop(error::invalid_magic);
+}
+
+BC_AUTO_TEST_CASE(channel__pause__dispatch_gate_released__received_upon_resume)
+{
+    const logger log{};
+    threadpool pool(2);
+    const settings set(test::network_settings());
+    network::socket::parameters params{ .maximum_request = 42, .maximum_buffer = default_options.maximum_buffer };
+    auto socket_ptr = std::make_shared<network::socket>(log, pool.service(), std::move(params));
+    auto channel_ptr = std::make_shared<receiver>(log, socket_ptr, 42, set, untimed);
+
+    std::promise<size_t> paused{};
+    std::promise<size_t> resumed{};
+    io::post(channel_ptr->strand(), [&]() NOEXCEPT
+    {
+        channel_ptr->open_gate();
+        auto dispatched = channel_ptr->gate();
+        channel_ptr->close_gate();
+        channel_ptr->pause();
+        dispatched.reset();
+        io::post(channel_ptr->strand(), [&]() NOEXCEPT
+        {
+            paused.set_value(channel_ptr->receives);
+            channel_ptr->resume();
+            io::post(channel_ptr->strand(), [&]() NOEXCEPT
+            {
+                resumed.set_value(channel_ptr->receives);
+            });
+        });
+    });
+
+    BC_REQUIRE_EQUAL(paused.get_future().get(), 0u);
+    BC_REQUIRE_EQUAL(resumed.get_future().get(), 1u);
     channel_ptr->stop(error::invalid_magic);
 }
 
