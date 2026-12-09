@@ -110,7 +110,7 @@ void channel::resume() NOEXCEPT
     if (held_)
         held_.reset();
     else
-        receive();
+        do_receive();
 }
 
 bool channel::held() const NOEXCEPT
