@@ -274,7 +274,7 @@ struct BCT_API settings
         bool allow_opaque_origin{ false };
 
         /// Response bodies are coded as accepted by the request.
-        bool compression{ true };
+        bool compression{ false };
 
         /// Basic authorization credentials stored and passed in cleartext.
         /// Not security, just compat for bitcoind on secured LAN.
