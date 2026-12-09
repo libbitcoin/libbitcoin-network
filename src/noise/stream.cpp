@@ -199,6 +199,16 @@ void stream::do_read_some(const byte_span& out,
         return;
     }
 
+    if (is_nonzero(remaining_))
+    {
+        const auto size = std::min(remaining_, cipher::chunk_size);
+        input_.resize(cipher::sealed_size(size));
+        io::async_read(socket_, io::buffer(input_),
+            std::bind(&stream::handle_payload,
+                this, _1, size, out, handler));
+        return;
+    }
+
     input_.resize(cipher::sealed_heading_size);
     io::async_read(socket_, io::buffer(input_),
         std::bind(&stream::handle_heading,
@@ -229,25 +239,15 @@ void stream::handle_heading(const code& ec, const byte_span& out,
         return;
     }
 
-    size_t length{};
     received_.resize(cipher::heading_size);
     if (!cipher_->decrypt_heading(received_, input_) ||
-        !payload_length(length, received_))
+        !payload_length(remaining_, received_))
     {
         handler(protocol_error, zero);
         return;
     }
 
-    if (is_zero(length))
-    {
-        handler(error::success, take(out));
-        return;
-    }
-
-    input_.resize(cipher::sealed_size(length));
-    io::async_read(socket_, io::buffer(input_),
-        std::bind(&stream::handle_payload,
-            this, _1, length, out, handler));
+    handler(error::success, take(out));
 }
 
 void stream::handle_payload(const code& ec, size_t length,
@@ -259,14 +259,14 @@ void stream::handle_payload(const code& ec, size_t length,
         return;
     }
 
-    received_.resize(cipher::heading_size + length);
-    const auto payload = std::span{ received_ }.subspan(cipher::heading_size);
-    if (!cipher_->decrypt_payload(payload, input_))
+    received_.resize(length);
+    if (!cipher_->decrypt_payload(received_, input_))
     {
         handler(protocol_error, zero);
         return;
     }
 
+    remaining_ -= length;
     handler(error::success, take(out));
 }
 
