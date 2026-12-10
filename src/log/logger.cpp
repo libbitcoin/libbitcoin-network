@@ -292,7 +292,6 @@ void logger::set_reasons(reasons::mapper value) const NOEXCEPT
     reasons_.store(value);
 }
 
-// private
 bool logger::subscribed(uint8_t event_) const NOEXCEPT
 {
     return event_ < events_.size() && !is_zero(events_.at(event_).load());

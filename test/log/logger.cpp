@@ -424,4 +424,26 @@ BC_AUTO_TEST_CASE(logger__to_integer__object__zero)
     BC_REQUIRE_EQUAL(logger::to_integer(logger::event_value{ object }), 0u);
 }
 
+BC_AUTO_TEST_CASE(logger__subscribed__no_interest__false)
+{
+    const logger log{};
+    BC_REQUIRE(!log.subscribed(7));
+}
+
+BC_AUTO_TEST_CASE(logger__subscribed__event_interest__true_for_event_only)
+{
+    const logger log{};
+    const logger::interest interest{ log, system::bit_right<uint64_t>(7), logger::topic::events };
+    BC_REQUIRE(log.subscribed(7));
+    BC_REQUIRE(!log.subscribed(6));
+}
+
+BC_AUTO_TEST_CASE(logger__subscribed__interest_released__false)
+{
+    const logger log{};
+    const auto interest = system::emplace_shared<logger::interest>(log, system::bit_right<uint64_t>(7), logger::topic::events);
+    interest->set(zero);
+    BC_REQUIRE(!log.subscribed(7));
+}
+
 BC_AUTO_TEST_SUITE_END()

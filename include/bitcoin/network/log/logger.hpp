@@ -160,6 +160,9 @@ public:
             !is_zero(interest_.at(level).load());
     }
 
+    /// True if any event interest holds the event.
+    bool subscribed(uint8_t event_) const NOEXCEPT;
+
     /// Fire event with optional value, recorded with current time.
     /// Not dispatched unless an event interest holds the event.
     void fire(uint8_t event_, uint64_t value=zero) const NOEXCEPT;
@@ -201,7 +204,6 @@ protected:
         std::string&& message) const NOEXCEPT;
 
 private:
-    bool subscribed(uint8_t event_) const NOEXCEPT;
     void update_interest(topic subject, uint64_t from,
         uint64_t to) const NOEXCEPT;
     void do_subscribe_messages(const std::weak_ptr<interest>& weak,

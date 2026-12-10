@@ -39,6 +39,9 @@ public:
     /// Fire event with the closure reason of the code as its value.
     void fire(uint8_t event, const code& ec) const NOEXCEPT;
 
+    /// Fire event with object as its value.
+    void fire(uint8_t event, const logger::object& value) const NOEXCEPT;
+
     template <typename Time = milliseconds>
     inline void span(uint8_t event, const logger::time& started) const NOEXCEPT
     {
