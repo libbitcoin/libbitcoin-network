@@ -240,7 +240,7 @@ BC_AUTO_TEST_CASE(logger__subscribe_events__interest_stopped__service_stopped_in
 
     code result{};
     const auto interest = system::emplace_shared<logger::interest>(log, max_uint64, logger::topic::events);
-    log.subscribe_events(interest, [&](const code& ec, uint8_t, uint64_t, const auto&) NOEXCEPT
+    log.subscribe_events(interest, [&](const code& ec, uint8_t, const auto&, const auto&) NOEXCEPT
     {
         result = ec;
         return false;
@@ -255,7 +255,7 @@ BC_AUTO_TEST_CASE(logger__subscribe_events__uninterested_event__not_notified)
     const logger log{};
     std::promise<uint8_t> notified{};
     const auto interest = system::emplace_shared<logger::interest>(log, system::bit_right<uint64_t>(7), logger::topic::events);
-    log.subscribe_events(interest, [&](const code&, uint8_t event_, uint64_t, const auto&) NOEXCEPT
+    log.subscribe_events(interest, [&](const code&, uint8_t event_, const auto&, const auto&) NOEXCEPT
     {
         notified.set_value(event_);
         return false;
@@ -273,7 +273,7 @@ BC_AUTO_TEST_CASE(logger__subscribe_events__interest_narrowed__not_notified)
     const auto seven = system::bit_right<uint64_t>(7);
     std::promise<uint8_t> notified{};
     const auto interest = system::emplace_shared<logger::interest>(log, system::bit_or(six, seven), logger::topic::events);
-    log.subscribe_events(interest, [&](const code&, uint8_t event_, uint64_t, const auto&) NOEXCEPT
+    log.subscribe_events(interest, [&](const code&, uint8_t event_, const auto&, const auto&) NOEXCEPT
     {
         notified.set_value(event_);
         return false;
@@ -292,13 +292,13 @@ BC_AUTO_TEST_CASE(logger__subscribe_events__two_interests__each_filtered)
     std::promise<uint8_t> second{};
     const auto six = system::emplace_shared<logger::interest>(log, system::bit_right<uint64_t>(6), logger::topic::events);
     const auto seven = system::emplace_shared<logger::interest>(log, system::bit_right<uint64_t>(7), logger::topic::events);
-    log.subscribe_events(six, [&](const code&, uint8_t event_, uint64_t, const auto&) NOEXCEPT
+    log.subscribe_events(six, [&](const code&, uint8_t event_, const auto&, const auto&) NOEXCEPT
     {
         first.set_value(event_);
         return false;
     });
 
-    log.subscribe_events(seven, [&](const code&, uint8_t event_, uint64_t, const auto&) NOEXCEPT
+    log.subscribe_events(seven, [&](const code&, uint8_t event_, const auto&, const auto&) NOEXCEPT
     {
         second.set_value(event_);
         return false;
@@ -321,9 +321,9 @@ static std::future<uint64_t> fired_reason(const logger& log)
     const auto interest = system::emplace_shared<logger::interest>(log,
         system::bit_right<uint64_t>(7), logger::topic::events);
     log.subscribe_events(interest, [promise, held = interest](const code&,
-        uint8_t, uint64_t value, const auto&) NOEXCEPT
+        uint8_t, const auto& value, const auto&) NOEXCEPT
     {
-        promise->set_value(value);
+        promise->set_value(logger::to_integer(value));
         return false;
     });
 
@@ -363,9 +363,9 @@ BC_AUTO_TEST_CASE(logger__fire__subscribed__notified_then_stopped)
     {
         logger log{};
         const auto interest = system::emplace_shared<logger::interest>(log, max_uint64, logger::topic::events);
-        log.subscribe_events(interest, [&, held = interest](const code& ec, uint8_t event_, uint64_t value, const auto&) NOEXCEPT
+        log.subscribe_events(interest, [&, held = interest](const code& ec, uint8_t event_, const auto& value, const auto&) NOEXCEPT
         {
-            events.emplace_back(ec, event_, value);
+            events.emplace_back(ec, event_, logger::to_integer(value));
             return true;
         });
 
@@ -378,6 +378,50 @@ BC_AUTO_TEST_CASE(logger__fire__subscribed__notified_then_stopped)
     BC_REQUIRE_EQUAL(std::get<1>(events.at(0)), 42u);
     BC_REQUIRE_EQUAL(std::get<2>(events.at(0)), 7u);
     BC_REQUIRE_EQUAL(std::get<0>(events.at(1)), error::service_stopped);
+}
+
+static std::future<logger::event_value> fired_value(const logger& log)
+{
+    using promise_t = std::promise<logger::event_value>;
+    const auto promise = system::emplace_shared<promise_t>();
+    const auto interest = system::emplace_shared<logger::interest>(log,
+        system::bit_right<uint64_t>(7), logger::topic::events);
+    log.subscribe_events(interest, [promise, held = interest](const code&,
+        uint8_t, const auto& value, const auto&) NOEXCEPT
+    {
+        promise->set_value(value);
+        return false;
+    });
+
+    return promise->get_future();
+}
+
+BC_AUTO_TEST_CASE(logger__fire_object__subscribed__same_object)
+{
+    const logger log{};
+    auto value = fired_value(log);
+    const auto object = system::emplace_shared<const rpc::value_t>(uint64_t{ 42 });
+    log.fire(7, object);
+    BC_REQUIRE(std::get<logger::object>(value.get()) == object);
+}
+
+BC_AUTO_TEST_CASE(logger__fire_object__unsubscribed__not_held)
+{
+    const logger log{};
+    const auto object = system::emplace_shared<const rpc::value_t>(uint64_t{ 42 });
+    log.fire(7, object);
+    BC_REQUIRE_EQUAL(object.use_count(), 1);
+}
+
+BC_AUTO_TEST_CASE(logger__to_integer__integer__value)
+{
+    BC_REQUIRE_EQUAL(logger::to_integer(logger::event_value{ uint64_t{ 42 } }), 42u);
+}
+
+BC_AUTO_TEST_CASE(logger__to_integer__object__zero)
+{
+    const auto object = system::emplace_shared<const rpc::value_t>(uint64_t{ 42 });
+    BC_REQUIRE_EQUAL(logger::to_integer(logger::event_value{ object }), 0u);
 }
 
 BC_AUTO_TEST_SUITE_END()
