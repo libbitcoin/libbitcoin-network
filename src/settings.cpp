@@ -223,6 +223,19 @@ void settings::tcp_server::default_buffers() NOEXCEPT
 // secure_server
 // ----------------------------------------------------------------------------
 
+settings::udp_server::udp_server(
+    const std::string_view& logging_name) NOEXCEPT
+  : tcp_server(logging_name)
+{
+    inactivity_minutes = 0;
+    expiration_minutes = 0;
+}
+
+bool settings::udp_server::enabled() const NOEXCEPT
+{
+    return !clients.empty();
+}
+
 settings::secure_server::secure_server(
     const std::string_view& logging_name) NOEXCEPT
   : tcp_server(logging_name)

@@ -200,6 +200,17 @@ protected:
     void read(http::flat_buffer& buffer, rpc::request& request,
         count_handler&& handler) NOEXCEPT;
 
+    /// UDP (datagram).
+    /// -----------------------------------------------------------------------
+
+    /// Read one datagram from the remote endpoint into buffer.
+    void read_datagram(const io::mutable_buffer& buffer,
+        count_handler&& handler) NOEXCEPT;
+
+    /// Write the provided buffer as one datagram, handler posted to strand.
+    void write_datagram(const io::const_buffer& buffer,
+        count_handler&& handler) NOEXCEPT;
+
     /// PEER (TCP: bitcoin p2p).
     /// -----------------------------------------------------------------------
 
@@ -273,6 +284,7 @@ private:
     void do_ws_write(const io::const_buffer& payload,
         bool binary) NOEXCEPT;
     void do_tcp_write(const io::const_buffer& payload) NOEXCEPT;
+    void do_udp_write(const io::const_buffer& payload) NOEXCEPT;
     void do_peer_write(const messages::peer::frame_ptr& message) NOEXCEPT;
     void do_response_write(const rpc::response_ptr& response) NOEXCEPT;
     void do_notification_write(

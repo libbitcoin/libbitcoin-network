@@ -157,6 +157,35 @@ void proxy::do_tcp_write(const io::const_buffer& payload) NOEXCEPT
             shared_from_this(), _1, _2)));
 }
 
+//  UDP (datagram).
+// ----------------------------------------------------------------------------
+
+void proxy::read_datagram(const io::mutable_buffer& out,
+    count_handler&& handler) NOEXCEPT
+{
+    do_reading();
+    socket_->udp_read(out, counted(std::move(handler)));
+}
+
+void proxy::write_datagram(const io::const_buffer& in,
+    count_handler&& handler) NOEXCEPT
+{
+    writer call = std::bind(&proxy::do_udp_write,
+        shared_from_this(), in);
+
+    io::dispatch(strand(),
+        std::bind(&proxy::do_write, shared_from_this(),
+            pending{ in.size(), std::move(call), std::move(handler) }, true));
+}
+
+// private
+void proxy::do_udp_write(const io::const_buffer& payload) NOEXCEPT
+{
+    socket_->udp_write({ payload.data(), payload.size() },
+        metered(std::bind(&proxy::handle_write,
+            shared_from_this(), _1, _2)));
+}
+
 // PEER (TCP: bitcoin p2p).
 // ----------------------------------------------------------------------------
 

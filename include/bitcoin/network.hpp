@@ -49,6 +49,7 @@
 #include <bitcoin/network/channels/channel_rpc.hpp>
 #include <bitcoin/network/channels/channel_sl.hpp>
 #include <bitcoin/network/channels/channel_sv2.hpp>
+#include <bitcoin/network/channels/channel_udp.hpp>
 #include <bitcoin/network/channels/channels.hpp>
 #include <bitcoin/network/config/address.hpp>
 #include <bitcoin/network/config/address_type.hpp>
@@ -255,6 +256,7 @@
 #include <bitcoin/network/sessions/session_peer.hpp>
 #include <bitcoin/network/sessions/session_seed.hpp>
 #include <bitcoin/network/sessions/session_server.hpp>
+#include <bitcoin/network/sessions/session_udp.hpp>
 #include <bitcoin/network/sessions/sessions.hpp>
 #include <bitcoin/network/tls/client.hpp>
 #include <bitcoin/network/tls/codec.hpp>

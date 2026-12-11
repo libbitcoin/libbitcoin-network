@@ -133,9 +133,10 @@ void connector::start(const std::string& hostname, uint16_t port,
     // Capture the handler.
     racer_.start(std::move(handler));
 
-    // Strip encryption config for non-advertising peers.
+    // Strip encryption config for non-advertising peers (udp is transport).
     auto parameters = parameters_;
-    if (!address.is_advertised(encryption))
+    if (!std::holds_alternative<settings::udp>(parameters.context) &&
+        !address.is_advertised(encryption))
         parameters.context = {};
 
     // Create the outbound socket and shared finish context.

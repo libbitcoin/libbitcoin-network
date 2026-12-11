@@ -167,6 +167,17 @@ public:
     virtual void tcp_write(const io::const_buffer& in,
         count_handler&& handler) NOEXCEPT;
 
+    /// UDP (datagram).
+    /// -----------------------------------------------------------------------
+
+    /// Read one datagram into buffer, handler posted to socket strand.
+    virtual void udp_read(const io::mutable_buffer& out,
+        count_handler&& handler) NOEXCEPT;
+
+    /// Write buffer as one datagram, handler posted to socket strand.
+    virtual void udp_write(const io::const_buffer& in,
+        count_handler&& handler) NOEXCEPT;
+
     /// PEER (TCP: bitcoin p2p).
     /// -----------------------------------------------------------------------
 
@@ -538,6 +549,12 @@ private:
 
     // tcp (fixed)
     void do_tcp_read(const io::mutable_buffer& out,
+        const count_handler& handler) NOEXCEPT;
+
+    // udp (datagram)
+    void do_udp_read(const io::mutable_buffer& out,
+        const count_handler& handler) NOEXCEPT;
+    void do_udp_write(const io::const_buffer& in,
         const count_handler& handler) NOEXCEPT;
 
     // rpc (transport selection)

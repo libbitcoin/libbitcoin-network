@@ -78,6 +78,14 @@ acceptor::ptr net::create_service(socket::parameters&& params) NOEXCEPT
         service_suspended_, std::move(params));
 }
 
+// service (outbound)
+connector::ptr net::create_service_connector(
+    socket::parameters&& params) NOEXCEPT
+{
+    return emplace_shared<connector>(log, strand(), service(),
+        service_suspended_, std::move(params));
+}
+
 // inbound
 acceptor::ptr net::create_acceptor(const socket::context& context) NOEXCEPT
 {

@@ -156,6 +156,19 @@ struct BCT_API settings
         virtual void default_buffers() NOEXCEPT;
     };
 
+    struct BCT_API udp_server
+      : public tcp_server
+    {
+        DEFAULT_COPY_MOVE_DESTRUCT(udp_server);
+        udp_server(const std::string_view& logging_name) NOEXCEPT;
+
+        /// The client endpoints sent to, each connected from start to stop.
+        config::endpoints clients{};
+
+        /// Helpers.
+        bool enabled() const NOEXCEPT override;
+    };
+
     struct BCT_API secure_server
       : public tcp_server
     {

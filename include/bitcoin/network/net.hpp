@@ -304,6 +304,8 @@ protected:
 
     /// I/O factories.
     virtual acceptor::ptr create_service(socket::parameters&& params) NOEXCEPT;
+    virtual connector::ptr create_service_connector(
+        socket::parameters&& params) NOEXCEPT;
     virtual acceptor::ptr create_acceptor(
         const socket::context& context={}) NOEXCEPT;
     virtual acceptor_sam::ptr create_acceptor_sam() NOEXCEPT;

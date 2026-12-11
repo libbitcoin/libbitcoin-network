@@ -26,5 +26,6 @@
 #include <bitcoin/network/sessions/session_peer.hpp>
 #include <bitcoin/network/sessions/session_seed.hpp>
 #include <bitcoin/network/sessions/session_server.hpp>
+#include <bitcoin/network/sessions/session_udp.hpp>
 
 #endif
