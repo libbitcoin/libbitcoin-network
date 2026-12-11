@@ -239,11 +239,21 @@ void logger::fire(uint8_t event_, uint64_t value) const NOEXCEPT
 
     io::post(strand_,
         std::bind(&logger::do_notify_event,
-            this, event_, value, fine_clock::now()));
+            this, event_, event_value{ value }, fine_clock::now()));
+}
+
+void logger::fire(uint8_t event_, const object& value) const NOEXCEPT
+{
+    if (!subscribed(event_))
+        return;
+
+    io::post(strand_,
+        std::bind(&logger::do_notify_event,
+            this, event_, event_value{ value }, fine_clock::now()));
 }
 
 // private
-void logger::do_notify_event(uint8_t event_, uint64_t value,
+void logger::do_notify_event(uint8_t event_, const event_value& value,
     const time& point) const NOEXCEPT
 {
     BC_ASSERT(stranded());
@@ -282,7 +292,6 @@ void logger::set_reasons(reasons::mapper value) const NOEXCEPT
     reasons_.store(value);
 }
 
-// private
 bool logger::subscribed(uint8_t event_) const NOEXCEPT
 {
     return event_ < events_.size() && !is_zero(events_.at(event_).load());
@@ -295,7 +304,7 @@ void logger::do_subscribe_events(const std::weak_ptr<interest>& weak,
     BC_ASSERT(stranded());
     event_subscriber_.subscribe(
         [weak, notify = handler](const code& ec, uint8_t event_,
-            uint64_t value, const time& point) NOEXCEPT
+            const event_value& value, const time& point) NOEXCEPT
         {
             const auto held = weak.lock();
             if (!held)

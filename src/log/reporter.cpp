@@ -38,5 +38,10 @@ void reporter::fire(uint8_t event, const code& ec) const NOEXCEPT
     log.fire(event, ec);
 }
 
+void reporter::fire(uint8_t event, const logger::object& value) const NOEXCEPT
+{
+    log.fire(event, value);
+}
+
 } // namespace network
 } // namespace libbitcoin

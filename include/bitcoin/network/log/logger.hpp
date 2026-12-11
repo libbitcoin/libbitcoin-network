@@ -29,6 +29,7 @@
 
 namespace libbitcoin {
 namespace network {
+namespace rpc { struct value_t; }
 
 /// Thread safe logging class.
 /// Must be kept in scope until last logger::writer instance is destroyed.
@@ -42,8 +43,18 @@ public:
     typedef message_subscriber::handler message_notifier;
 
     using time = fine_clock::time_point;
-    typedef unsubscriber<uint8_t, uint64_t, const time&> event_subscriber;
+    typedef std::shared_ptr<const rpc::value_t> object;
+    typedef std::variant<uint64_t, object> event_value;
+    typedef unsubscriber<uint8_t, const event_value&, const time&>
+        event_subscriber;
     typedef event_subscriber::handler event_notifier;
+
+    /// Integer of the event value, zero if the value is an object.
+    static inline uint64_t to_integer(const event_value& value) NOEXCEPT
+    {
+        const auto integer = std::get_if<uint64_t>(&value);
+        return is_null(integer) ? zero : *integer;
+    }
 
     /// Use to initialize timer events.
     static time now() NOEXCEPT { return fine_clock::now(); }
@@ -149,9 +160,15 @@ public:
             !is_zero(interest_.at(level).load());
     }
 
+    /// True if any event interest holds the event.
+    bool subscribed(uint8_t event_) const NOEXCEPT;
+
     /// Fire event with optional value, recorded with current time.
     /// Not dispatched unless an event interest holds the event.
     void fire(uint8_t event_, uint64_t value=zero) const NOEXCEPT;
+
+    /// Fire event with object as its value, recorded with current time.
+    void fire(uint8_t event_, const object& value) const NOEXCEPT;
 
     /// Fire event with the closure reason of the code as its value.
     void fire(uint8_t event_, const code& ec) const NOEXCEPT;
@@ -187,7 +204,6 @@ protected:
         std::string&& message) const NOEXCEPT;
 
 private:
-    bool subscribed(uint8_t event_) const NOEXCEPT;
     void update_interest(topic subject, uint64_t from,
         uint64_t to) const NOEXCEPT;
     void do_subscribe_messages(const std::weak_ptr<interest>& weak,
@@ -197,7 +213,7 @@ private:
 
     void do_subscribe_events(const std::weak_ptr<interest>& weak,
         const event_notifier& handler) const NOEXCEPT;
-    void do_notify_event(uint8_t event, uint64_t value,
+    void do_notify_event(uint8_t event, const event_value& value,
         const time& point) const NOEXCEPT;
 
     void do_stop(const code& ec, time_t zulu, const std::string& message,
