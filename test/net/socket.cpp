@@ -938,6 +938,71 @@ BC_FIXTURE_TEST_CASE(socket__rpc_read__websocket_incomplete_message__incomplete,
     instance->stop();
 }
 
+BC_FIXTURE_TEST_CASE(socket__datagram__clear__false, acceptor_fixture)
+{
+    const auto instance = std::make_shared<socket_accessor>(log, pool.service(), clear);
+    BC_REQUIRE(!instance->datagram());
+    instance->stop();
+}
+
+BC_FIXTURE_TEST_CASE(socket__tcp_write__udp__datagram_received, acceptor_fixture)
+{
+    io::socket receiver{ service };
+    code opened{};
+    code bound{};
+    receiver.open(io::udp::of(test::loopback()), opened);
+    receiver.bind(test::loopback(), bound);
+
+    auto params = clear;
+    params.context = settings::udp{};
+    const std::string sent{ "bs.test:1|c" };
+    std::string received(64, '\0');
+    const awaiter<code> connected{};
+    const awaiter<code> wrote{};
+    const auto instance = connect(params, { receiver.local_endpoint() }, connected);
+    const auto connect_ec = connected.get();
+    instance->tcp_write(io::buffer(sent), [=](const code& ec, size_t) NOEXCEPT { wrote.set(ec); });
+    const auto write_ec = wrote.get();
+    code read_ec{};
+    const auto size = receiver.read_some(io::buffer(received), read_ec);
+    const auto datagram = instance->datagram();
+    const auto peer = instance->address().port();
+    instance->stop();
+
+    BC_REQUIRE_EQUAL(opened, error::success);
+    BC_REQUIRE_EQUAL(bound, error::success);
+    BC_REQUIRE_EQUAL(connect_ec, error::success);
+    BC_REQUIRE_EQUAL(write_ec, error::success);
+    BC_REQUIRE_EQUAL(read_ec, error::success);
+    BC_REQUIRE_EQUAL(received.substr(0, size), sent);
+    BC_REQUIRE_EQUAL(peer, receiver.local_endpoint().port());
+    BC_REQUIRE(datagram);
+}
+
+BC_FIXTURE_TEST_CASE(socket__connect__udp_bound__binding_expected, acceptor_fixture)
+{
+    io::socket receiver{ service };
+    code opened{};
+    code bound{};
+    receiver.open(io::udp::of(test::loopback()), opened);
+    receiver.bind(test::loopback(), bound);
+
+    auto params = clear;
+    params.context = settings::udp{};
+    params.bind = test::loopback(0);
+    const awaiter<code> connected{};
+    const auto instance = connect(params, { receiver.local_endpoint() }, connected);
+    const auto connect_ec = connected.get();
+    const auto binding = instance->binding();
+    instance->stop();
+
+    BC_REQUIRE_EQUAL(opened, error::success);
+    BC_REQUIRE_EQUAL(bound, error::success);
+    BC_REQUIRE_EQUAL(connect_ec, error::success);
+    BC_REQUIRE_EQUAL(binding.host(), "127.0.0.1");
+    BC_REQUIRE_NE(binding.port(), 0u);
+}
+
 BC_FIXTURE_TEST_CASE(socket__connect__refused__connection_refused, acceptor_fixture)
 {
     const awaiter<code> connected{};

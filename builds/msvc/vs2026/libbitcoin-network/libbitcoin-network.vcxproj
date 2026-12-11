@@ -123,6 +123,7 @@
     <ClCompile Include="..\..\..\..\src\channels\channel_peer.cpp" />
     <ClCompile Include="..\..\..\..\src\channels\channel_sl.cpp" />
     <ClCompile Include="..\..\..\..\src\channels\channel_sv2.cpp" />
+    <ClCompile Include="..\..\..\..\src\channels\channel_udp.cpp" />
     <ClCompile Include="..\..\..\..\src\config\address.cpp">
       <ObjectFileName>$(IntDir)src_config_address.obj</ObjectFileName>
     </ClCompile>
@@ -335,6 +336,7 @@
     <ClCompile Include="..\..\..\..\src\sessions\session_peer.cpp" />
     <ClCompile Include="..\..\..\..\src\sessions\session_seed.cpp" />
     <ClCompile Include="..\..\..\..\src\sessions\session_server.cpp" />
+    <ClCompile Include="..\..\..\..\src\sessions\session_udp.cpp" />
     <ClCompile Include="..\..\..\..\src\settings.cpp" />
     <ClCompile Include="..\..\..\..\src\tls\client.cpp" />
     <ClCompile Include="..\..\..\..\src\tls\codec.cpp" />
@@ -395,6 +397,7 @@
     <ClInclude Include="..\..\..\..\include\bitcoin\network\channels\channel_rpc.hpp" />
     <ClInclude Include="..\..\..\..\include\bitcoin\network\channels\channel_sl.hpp" />
     <ClInclude Include="..\..\..\..\include\bitcoin\network\channels\channel_sv2.hpp" />
+    <ClInclude Include="..\..\..\..\include\bitcoin\network\channels\channel_udp.hpp" />
     <ClInclude Include="..\..\..\..\include\bitcoin\network\channels\channels.hpp" />
     <ClInclude Include="..\..\..\..\include\bitcoin\network\config\address.hpp" />
     <ClInclude Include="..\..\..\..\include\bitcoin\network\config\address_type.hpp" />
@@ -606,6 +609,7 @@
     <ClInclude Include="..\..\..\..\include\bitcoin\network\sessions\session_peer.hpp" />
     <ClInclude Include="..\..\..\..\include\bitcoin\network\sessions\session_seed.hpp" />
     <ClInclude Include="..\..\..\..\include\bitcoin\network\sessions\session_server.hpp" />
+    <ClInclude Include="..\..\..\..\include\bitcoin\network\sessions\session_udp.hpp" />
     <ClInclude Include="..\..\..\..\include\bitcoin\network\sessions\sessions.hpp" />
     <ClInclude Include="..\..\..\..\include\bitcoin\network\settings.hpp" />
     <ClInclude Include="..\..\..\..\include\bitcoin\network\tls\client.hpp" />

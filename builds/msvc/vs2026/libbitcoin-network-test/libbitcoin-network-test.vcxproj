@@ -116,6 +116,7 @@
     <ClCompile Include="..\..\..\..\test\channels\channel_rpc.cpp" />
     <ClCompile Include="..\..\..\..\test\channels\channel_sl.cpp" />
     <ClCompile Include="..\..\..\..\test\channels\channel_sv2.cpp" />
+    <ClCompile Include="..\..\..\..\test\channels\channel_udp.cpp" />
     <ClCompile Include="..\..\..\..\test\config\address.cpp">
       <ObjectFileName>$(IntDir)test_config_address.obj</ObjectFileName>
     </ClCompile>
@@ -334,6 +335,7 @@
     <ClCompile Include="..\..\..\..\test\sessions\session_outbound.cpp" />
     <ClCompile Include="..\..\..\..\test\sessions\session_seed.cpp" />
     <ClCompile Include="..\..\..\..\test\sessions\session_server.cpp" />
+    <ClCompile Include="..\..\..\..\test\sessions\session_udp.cpp" />
     <ClCompile Include="..\..\..\..\test\settings.cpp" />
     <ClCompile Include="..\..\..\..\test\test.cpp" />
     <ClCompile Include="..\..\..\..\test\tls\client.cpp" />

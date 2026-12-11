@@ -288,17 +288,19 @@ void close_file(native_socket handle) NOEXCEPT
 #endif
 }
 
-native_socket create_socket(bool v6, int& native) NOEXCEPT
+native_socket create_socket(bool v6, bool datagram, int& native) NOEXCEPT
 {
     const auto family = v6 ? AF_INET6 : AF_INET;
+    const auto type = datagram ? SOCK_DGRAM : SOCK_STREAM;
+    const auto protocol = datagram ? IPPROTO_UDP : IPPROTO_TCP;
 
 #if defined(HAVE_WINDOWS)
-    const auto socket = ::WSASocketW(family, SOCK_STREAM, IPPROTO_TCP,
-        nullptr, 0, WSA_FLAG_OVERLAPPED | WSA_FLAG_NO_HANDLE_INHERIT);
+    const auto socket = ::WSASocketW(family, type, protocol, nullptr, 0,
+        WSA_FLAG_OVERLAPPED | WSA_FLAG_NO_HANDLE_INHERIT);
     native = socket == invalid_socket ? last_error() : 0;
     return socket;
 #else
-    const auto socket = ::socket(family, SOCK_STREAM, IPPROTO_TCP);
+    const auto socket = ::socket(family, type, protocol);
     if (socket == invalid_socket)
     {
         native = last_error();

@@ -167,6 +167,17 @@ public:
     virtual void tcp_write(const io::const_buffer& in,
         count_handler&& handler) NOEXCEPT;
 
+    /// UDP (datagram).
+    /// -----------------------------------------------------------------------
+
+    /// Read one datagram into buffer, handler posted to socket strand.
+    virtual void udp_read(const io::mutable_buffer& out,
+        count_handler&& handler) NOEXCEPT;
+
+    /// Write buffer as one datagram, handler posted to socket strand.
+    virtual void udp_write(const io::const_buffer& in,
+        count_handler&& handler) NOEXCEPT;
+
     /// PEER (TCP: bitcoin p2p).
     /// -----------------------------------------------------------------------
 
@@ -295,6 +306,9 @@ public:
 
     /// The socket was upgraded to noise (sv2).
     virtual bool noised() const NOEXCEPT;
+
+    /// The socket is udp (datagram), by its context.
+    virtual bool datagram() const NOEXCEPT;
 
     /// The socket was upgraded to a websocket.
     virtual bool websocket() const NOEXCEPT;
@@ -514,7 +528,7 @@ private:
     // connection
     void do_connect(const io::endpoints& range,
         const result_handler& handler) NOEXCEPT;
-    void do_connect_bound(const io::endpoints& range, size_t index,
+    void do_connect_one(const io::endpoints& range, size_t index,
         const result_handler& handler) NOEXCEPT;
     void do_handshake(const result_handler& handler) NOEXCEPT;
     void do_upgrade(const result_handler& handler) NOEXCEPT;
@@ -535,6 +549,12 @@ private:
 
     // tcp (fixed)
     void do_tcp_read(const io::mutable_buffer& out,
+        const count_handler& handler) NOEXCEPT;
+
+    // udp (datagram)
+    void do_udp_read(const io::mutable_buffer& out,
+        const count_handler& handler) NOEXCEPT;
+    void do_udp_write(const io::const_buffer& in,
         const count_handler& handler) NOEXCEPT;
 
     // rpc (transport selection)
@@ -630,7 +650,7 @@ private:
         const result_handler& handler) NOEXCEPT;
     void handle_connect(const code& ec, const io::endpoint& peer,
         const result_handler& handler) NOEXCEPT;
-    void handle_connect_bound(const code& ec,
+    void handle_connect_one(const code& ec,
         const io::endpoints& range, size_t next, const io::endpoint& peer,
         const result_handler& handler) NOEXCEPT;
     void handle_handshake(const code& ec,
@@ -718,7 +738,7 @@ private:
     // ------------------------------------------------------------------------
 
     void logx(const std::string& context, const code& ec) const NOEXCEPT;
-    size_t next_bound(const io::endpoints& range,
+    size_t next_one(const io::endpoints& range,
         size_t index) const NOEXCEPT;
 
 protected:

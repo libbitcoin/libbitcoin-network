@@ -93,8 +93,8 @@ void close_socket(native_socket socket) NOEXCEPT;
 /// Close the device (file) handle, ignoring errors.
 void close_file(native_socket handle) NOEXCEPT;
 
-/// Create a stream socket of the family (nonblocking on posix).
-native_socket create_socket(bool v6, int& native) NOEXCEPT;
+/// Create a stream or datagram socket of the family (nonblocking on posix).
+native_socket create_socket(bool v6, bool datagram, int& native) NOEXCEPT;
 
 /// Make a socket nonblocking (or blocking).
 bool set_blocking(native_socket socket, bool blocking, int& native) NOEXCEPT;

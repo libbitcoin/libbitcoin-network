@@ -492,6 +492,146 @@ BC_AUTO_TEST_CASE(io_socket__half_closed__opened_unconnected__false)
     BC_REQUIRE(!sock.half_closed());
 }
 
+// udp
+
+// A loopback udp receiver on an ephemeral port.
+struct udp_fixture
+{
+    udp_fixture()
+      : sender(context), receiver(context)
+    {
+        code ec{};
+        receiver.open(io::udp::v4(), ec);
+        BC_REQUIRE(!ec);
+        receiver.bind(loopback, ec);
+        BC_REQUIRE(!ec);
+        target = receiver.local_endpoint();
+        BC_REQUIRE(is_nonzero(target.port()));
+    }
+
+    // Open and connect the sender (sync).
+    void connect()
+    {
+        code ec{};
+        sender.open(io::udp::v4(), ec);
+        BC_REQUIRE(!ec);
+        sender.connect(target, ec);
+        BC_REQUIRE(!ec);
+    }
+
+    // Send a datagram of no bytes (io writes of no bytes send nothing).
+    void send_empty()
+    {
+#if defined(HAVE_WINDOWS)
+        const auto handle = static_cast<SOCKET>(sender.native_handle());
+#else
+        const auto handle = sender.native_handle();
+#endif
+        BC_REQUIRE_EQUAL(::send(handle, "", 0, 0), 0);
+    }
+
+    io::context context{};
+    io::socket sender;
+    io::socket receiver;
+    io::endpoint target{};
+};
+
+BC_AUTO_TEST_CASE(io_udp__of__address_family__expected)
+{
+    const io::endpoint v6{ ip::address{ ip::ipv6{} }, 42 };
+    BC_REQUIRE(!io::udp::of(loopback).is_v6());
+    BC_REQUIRE(io::udp::of(v6).is_v6());
+    BC_REQUIRE(io::udp::of(v6) == io::udp::v6());
+    BC_REQUIRE(io::udp::of(loopback) == io::udp::v4());
+}
+
+BC_FIXTURE_TEST_CASE(io_socket__async_connect__udp__connected_to_target, udp_fixture)
+{
+    code opened{ error::unknown };
+    code connected{ error::unknown };
+    sender.open(io::udp::v4(), opened);
+    sender.async_connect(target, [&](const code& ec) NOEXCEPT { connected = ec; });
+    context.run();
+    BC_REQUIRE_EQUAL(opened, error::success);
+    BC_REQUIRE_EQUAL(connected, error::success);
+    BC_REQUIRE(sender.remote_endpoint() == target);
+}
+
+BC_FIXTURE_TEST_CASE(io_socket__open__udp_open__connect_failed, udp_fixture)
+{
+    code ec{};
+    receiver.open(io::udp::v4(), ec);
+    BC_REQUIRE_EQUAL(ec, error::connect_failed);
+}
+
+BC_FIXTURE_TEST_CASE(io_socket__write_some__udp__one_datagram_per_read, udp_fixture)
+{
+    connect();
+    code ec{};
+    const std::string first{ "abc" };
+    const std::string second{ "defg" };
+    std::string received1(10, '\0');
+    std::string received2(10, '\0');
+    const auto wrote1 = sender.write_some(io::buffer(first), ec);
+    const auto wrote2 = sender.write_some(io::buffer(second), ec);
+    const auto read1 = receiver.read_some(io::buffer(received1), ec);
+    const auto read2 = receiver.read_some(io::buffer(received2), ec);
+    BC_REQUIRE_EQUAL(ec, error::success);
+    BC_REQUIRE_EQUAL(wrote1, first.size());
+    BC_REQUIRE_EQUAL(wrote2, second.size());
+    BC_REQUIRE_EQUAL(received1.substr(0, read1), first);
+    BC_REQUIRE_EQUAL(received2.substr(0, read2), second);
+}
+
+BC_FIXTURE_TEST_CASE(io_socket__async_write_read__udp__datagram_received, udp_fixture)
+{
+    connect();
+    const std::string sent{ "bs.test:1|c" };
+    std::string received(64, '\0');
+    code wrote{ error::unknown };
+    code read{ error::unknown };
+    size_t read_size{};
+    io::async_write(sender, io::buffer(sent), [&](const code& ec, size_t) NOEXCEPT { wrote = ec; });
+    receiver.async_read_some(io::buffer(received), [&](const code& ec, size_t size) NOEXCEPT
+    {
+        read = ec;
+        read_size = size;
+    });
+
+    context.run();
+    BC_REQUIRE_EQUAL(wrote, error::success);
+    BC_REQUIRE_EQUAL(read, error::success);
+    BC_REQUIRE_EQUAL(received.substr(0, read_size), sent);
+}
+
+BC_FIXTURE_TEST_CASE(io_socket__async_read_some__udp_empty_datagram__success_zero, udp_fixture)
+{
+    connect();
+    send_empty();
+    data_chunk buffer(10);
+    code read{ error::unknown };
+    size_t read_size{ 42 };
+    receiver.async_read_some(io::buffer(buffer), [&](const code& ec, size_t size) NOEXCEPT
+    {
+        read = ec;
+        read_size = size;
+    });
+
+    context.run();
+    BC_REQUIRE_EQUAL(read, error::success);
+    BC_REQUIRE_EQUAL(read_size, 0u);
+}
+
+BC_FIXTURE_TEST_CASE(io_socket__async_read_some__udp_close__operation_canceled, udp_fixture)
+{
+    data_chunk buffer(10);
+    code read{};
+    receiver.async_read_some(io::buffer(buffer), [&](const code& ec, size_t) NOEXCEPT { read = ec; });
+    receiver.close();
+    context.run();
+    BC_REQUIRE_EQUAL(read, error::operation_canceled);
+}
+
 // resolver
 
 BC_AUTO_TEST_CASE(io_resolver__async_resolve__numeric__endpoint)

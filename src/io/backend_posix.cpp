@@ -239,16 +239,17 @@ bool backend::drain() NOEXCEPT
 // Descriptors.
 // ----------------------------------------------------------------------------
 
-bool backend::open(const descriptor_ptr& descriptor, bool v6,
+bool backend::open(const descriptor_ptr& descriptor, bool v6, bool datagram,
     int& native) NOEXCEPT
 {
-    const auto socket = create_socket(v6, native);
+    const auto socket = create_socket(v6, datagram, native);
     if (socket == invalid_socket)
         return false;
 
     descriptor->handle = socket;
     descriptor->v6 = v6;
     descriptor->bound = false;
+    descriptor->datagram = datagram;
     if (!add(descriptor, native))
     {
         close_socket(socket);
@@ -270,6 +271,7 @@ bool backend::adopt(const descriptor_ptr& descriptor, native_socket socket,
     descriptor->handle = socket;
     descriptor->v6 = v6;
     descriptor->bound = true;
+    descriptor->datagram = false;
     if (!add(descriptor, native))
     {
         descriptor->handle = invalid_socket;
@@ -333,6 +335,7 @@ void backend::close(descriptor& descriptor) NOEXCEPT
     descriptor.handle = invalid_socket;
     descriptor.bound = false;
     descriptor.file = false;
+    descriptor.datagram = false;
 }
 
 // private
@@ -454,10 +457,11 @@ bool backend::perform(operation* op) NOEXCEPT
                     return true;
                 }
 
-                // A read of no bytes is the end of the stream.
+                // A read of no bytes ends a stream (an empty datagram).
                 if (is_zero(result))
                 {
-                    set_result(op, error::peer_disconnect, zero);
+                    set_result(op, owner.datagram ? code{ error::success } :
+                        code{ error::peer_disconnect }, zero);
                     return true;
                 }
 

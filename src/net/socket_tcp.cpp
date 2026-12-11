@@ -58,6 +58,50 @@ void socket::tcp_write(const io::const_buffer& in,
     ws_write(in, true, std::move(handler));
 }
 
+// UDP (read).
+// ----------------------------------------------------------------------------
+// A connected datagram read completes with one datagram.
+
+void socket::udp_read(const io::mutable_buffer& out,
+    count_handler&& handler) NOEXCEPT
+{
+    io::dispatch(strand_,
+        std::bind(&socket::do_udp_read,
+            shared_from_this(), out, std::move(handler)));
+}
+
+// private
+void socket::do_udp_read(const io::mutable_buffer& out,
+    const count_handler& handler) NOEXCEPT
+{
+    BC_ASSERT(stranded());
+    get_base().async_read_some(out,
+        std::bind(&socket::handle_async,
+            shared_from_this(), _1, _2, handler, "udp_read"));
+}
+
+// UDP (write).
+// ----------------------------------------------------------------------------
+// A connected datagram write sends the whole buffer as one datagram.
+
+void socket::udp_write(const io::const_buffer& in,
+    count_handler&& handler) NOEXCEPT
+{
+    io::dispatch(strand_,
+        std::bind(&socket::do_udp_write,
+            shared_from_this(), in, std::move(handler)));
+}
+
+// private
+void socket::do_udp_write(const io::const_buffer& in,
+    const count_handler& handler) NOEXCEPT
+{
+    BC_ASSERT(stranded());
+    get_base().async_write_some(in,
+        std::bind(&socket::handle_async,
+            shared_from_this(), _1, _2, handler, "udp_write"));
+}
+
 BC_POP_WARNING()
 
 } // namespace network

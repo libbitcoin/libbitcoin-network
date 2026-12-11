@@ -62,6 +62,7 @@ src_libbitcoin_network_la_SOURCES = \
     ${srcdir}/../../src/channels/channel_peer.cpp \
     ${srcdir}/../../src/channels/channel_sl.cpp \
     ${srcdir}/../../src/channels/channel_sv2.cpp \
+    ${srcdir}/../../src/channels/channel_udp.cpp \
     ${srcdir}/../../src/config/address.cpp \
     ${srcdir}/../../src/config/authority.cpp \
     ${srcdir}/../../src/config/credential.cpp \
@@ -229,6 +230,7 @@ src_libbitcoin_network_la_SOURCES = \
     ${srcdir}/../../src/sessions/session_peer.cpp \
     ${srcdir}/../../src/sessions/session_seed.cpp \
     ${srcdir}/../../src/sessions/session_server.cpp \
+    ${srcdir}/../../src/sessions/session_udp.cpp \
     ${srcdir}/../../src/tls/client.cpp \
     ${srcdir}/../../src/tls/codec.cpp \
     ${srcdir}/../../src/tls/connection.cpp \
@@ -329,6 +331,7 @@ include_bitcoin_network_channels_HEADERS = \
     ${srcdir}/../../include/bitcoin/network/channels/channel_rpc.hpp \
     ${srcdir}/../../include/bitcoin/network/channels/channel_sl.hpp \
     ${srcdir}/../../include/bitcoin/network/channels/channel_sv2.hpp \
+    ${srcdir}/../../include/bitcoin/network/channels/channel_udp.hpp \
     ${srcdir}/../../include/bitcoin/network/channels/channels.hpp
 
 include_bitcoin_network_configdir = \
@@ -729,6 +732,7 @@ include_bitcoin_network_sessions_HEADERS = \
     ${srcdir}/../../include/bitcoin/network/sessions/session_peer.hpp \
     ${srcdir}/../../include/bitcoin/network/sessions/session_seed.hpp \
     ${srcdir}/../../include/bitcoin/network/sessions/session_server.hpp \
+    ${srcdir}/../../include/bitcoin/network/sessions/session_udp.hpp \
     ${srcdir}/../../include/bitcoin/network/sessions/sessions.hpp
 
 include_bitcoin_network_tlsdir = \
@@ -825,6 +829,7 @@ test_libbitcoin_network_test_SOURCES = \
     ${srcdir}/../../test/channels/channel_rpc.cpp \
     ${srcdir}/../../test/channels/channel_sl.cpp \
     ${srcdir}/../../test/channels/channel_sv2.cpp \
+    ${srcdir}/../../test/channels/channel_udp.cpp \
     ${srcdir}/../../test/config/address.cpp \
     ${srcdir}/../../test/config/address_type.cpp \
     ${srcdir}/../../test/config/authority.cpp \
@@ -984,6 +989,7 @@ test_libbitcoin_network_test_SOURCES = \
     ${srcdir}/../../test/sessions/session_outbound.cpp \
     ${srcdir}/../../test/sessions/session_seed.cpp \
     ${srcdir}/../../test/sessions/session_server.cpp \
+    ${srcdir}/../../test/sessions/session_udp.cpp \
     ${srcdir}/../../test/tls/client.cpp \
     ${srcdir}/../../test/tls/codec.cpp \
     ${srcdir}/../../test/tls/context.cpp \

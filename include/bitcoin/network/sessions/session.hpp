@@ -193,6 +193,10 @@ protected:
     /// Create a channel acceptor (service).
     virtual acceptor::ptr create_service(socket::parameters&& params) NOEXCEPT;
 
+    /// Create a channel connector (service).
+    virtual connector::ptr create_service_connector(
+        socket::parameters&& params) NOEXCEPT;
+
     /// Create a channel acceptor (inbound).
     virtual acceptor::ptr create_acceptor(
         const socket::context& context={}) NOEXCEPT;

@@ -271,6 +271,11 @@ bool socket::noised() const NOEXCEPT
     return std::holds_alternative<noise::stream>(socket_);
 }
 
+bool socket::datagram() const NOEXCEPT
+{
+    return std::holds_alternative<settings::udp>(context_);
+}
+
 // protected
 bool socket::is_base() const NOEXCEPT
 {

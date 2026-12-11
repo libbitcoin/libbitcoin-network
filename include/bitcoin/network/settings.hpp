@@ -50,6 +50,11 @@ struct BCT_API settings
         ref<const noise::context> noise_context;
     };
 
+    /// Udp (datagram) transport, connected only (not proxied, no tls).
+    struct udp
+    {
+    };
+
     /// The transport of a socket is selected by its context (none is clear).
     using transport = std::variant
     <
@@ -58,7 +63,8 @@ struct BCT_API settings
         ref<const p2ps::context>,
         ref<const zmtp::context>,
         ref<const noise::context>,
-        tls_noise
+        tls_noise,
+        udp
     >;
 
     struct BCT_API socks5
@@ -148,6 +154,19 @@ struct BCT_API settings
 
         /// Set the minimum response buffer to the minimum (request) buffer.
         virtual void default_buffers() NOEXCEPT;
+    };
+
+    struct BCT_API udp_server
+      : public tcp_server
+    {
+        DEFAULT_COPY_MOVE_DESTRUCT(udp_server);
+        udp_server(const std::string_view& logging_name) NOEXCEPT;
+
+        /// The client endpoints sent to, each connected from start to stop.
+        config::endpoints clients{};
+
+        /// Helpers.
+        bool enabled() const NOEXCEPT override;
     };
 
     struct BCT_API secure_server

@@ -55,6 +55,9 @@ struct descriptor
     // A device (file) handle, not a socket.
     bool file{};
 
+    // A udp (datagram) socket, not tcp.
+    bool datagram{};
+
     // Incremented by cancel and close, so failure of operation started before
     // is reported as operation_canceled.
     std::atomic<size_t> cancels{};
@@ -135,8 +138,9 @@ public:
     bool drain() NOEXCEPT;
 #endif
 
-    /// Open a socket of the family into the closed descriptor.
-    bool open(const descriptor_ptr& descriptor, bool v6, int& native) NOEXCEPT;
+    /// Open a socket of the family and kind into the closed descriptor.
+    bool open(const descriptor_ptr& descriptor, bool v6, bool datagram,
+        int& native) NOEXCEPT;
 
     /// Register an accepted socket into the closed descriptor.
     bool adopt(const descriptor_ptr& descriptor, native_socket socket,

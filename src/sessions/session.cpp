@@ -346,6 +346,12 @@ acceptor::ptr session::create_service(socket::parameters&& params) NOEXCEPT
     return network_.create_service(std::move(params));
 }
 
+connector::ptr session::create_service_connector(
+    socket::parameters&& params) NOEXCEPT
+{
+    return network_.create_service_connector(std::move(params));
+}
+
 // inbound
 acceptor::ptr session::create_acceptor(const socket::context& context) NOEXCEPT
 {

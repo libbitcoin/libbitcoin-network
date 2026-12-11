@@ -86,7 +86,7 @@ backend::backend(detail::scheduler& scheduler) NOEXCEPT
     port_ = ::CreateIoCompletionPort(INVALID_HANDLE_VALUE, nullptr, 0, 0);
 
     int native{};
-    const auto probe = create_socket(false, native);
+    const auto probe = create_socket(false, false, native);
     load_extension(probe, WSAID_ACCEPTEX, accept_ex_);
     load_extension(probe, WSAID_CONNECTEX, connect_ex_);
     close_socket(probe);
@@ -129,9 +129,9 @@ bool backend::wait(const timeout& duration,
     {
         case operation::kind::read:
         {
-            // A completed read of no bytes is the end of the stream.
+            // A completed read of no bytes ends a stream (an empty datagram).
             const auto end = is_zero(native) && is_zero(bytes) &&
-                is_nonzero(op->requested);
+                is_nonzero(op->requested) && !op->owner->datagram;
 
             set_result(op, end ? code{ error::peer_disconnect } :
                 to_code(native), bytes);
@@ -194,10 +194,10 @@ bool backend::drain() NOEXCEPT
 // Descriptors.
 // ----------------------------------------------------------------------------
 
-bool backend::open(const descriptor_ptr& descriptor, bool v6,
+bool backend::open(const descriptor_ptr& descriptor, bool v6, bool datagram,
     int& native) NOEXCEPT
 {
-    const auto socket = create_socket(v6, native);
+    const auto socket = create_socket(v6, datagram, native);
     if (socket == invalid_socket)
         return false;
 
@@ -210,6 +210,7 @@ bool backend::open(const descriptor_ptr& descriptor, bool v6,
     descriptor->handle = socket;
     descriptor->v6 = v6;
     descriptor->bound = false;
+    descriptor->datagram = datagram;
     return true;
 }
 
@@ -222,6 +223,7 @@ bool backend::adopt(const descriptor_ptr& descriptor, native_socket socket,
     descriptor->handle = socket;
     descriptor->v6 = v6;
     descriptor->bound = true;
+    descriptor->datagram = false;
     return true;
 }
 
@@ -254,6 +256,7 @@ void backend::close(descriptor& descriptor) NOEXCEPT
     descriptor.handle = invalid_socket;
     descriptor.bound = false;
     descriptor.file = false;
+    descriptor.datagram = false;
 }
 
 // private
@@ -385,7 +388,7 @@ void backend::start_file(operation* op, bool write) NOEXCEPT
 void backend::start_accept(operation* op) NOEXCEPT
 {
     int native{};
-    op->accepted = create_socket(op->owner->v6, native);
+    op->accepted = create_socket(op->owner->v6, false, native);
     if (op->accepted == invalid_socket)
     {
         fail(op, native);
@@ -430,10 +433,25 @@ void backend::finish_accept(operation* op) NOEXCEPT
 }
 
 // private
-// ConnectEx requires bound socket, bound here to any address if unbound.
+// ConnectEx requires bound tcp socket, bound here to any address if unbound.
+// A udp connect only sets the destination, so completes now (not overlapped).
 void backend::start_connect(operation* op) NOEXCEPT
 {
     auto& owner = *op->owner;
+    if (owner.datagram)
+    {
+        if (::connect(owner.handle, op->target.data(), op->target.size) ==
+            SOCKET_ERROR)
+        {
+            fail(op, last_error());
+            return;
+        }
+
+        set_result(op, error::success, zero);
+        scheduler_.complete(to_completion(op));
+        return;
+    }
+
     if (!owner.bound)
     {
         socket_address any{};
