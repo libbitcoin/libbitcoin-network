@@ -155,6 +155,34 @@ bool tcp::is_v6() const NOEXCEPT
     return v6_;
 }
 
+// udp
+// ----------------------------------------------------------------------------
+
+udp::udp(bool v6) NOEXCEPT
+  : v6_(v6)
+{
+}
+
+udp udp::v4() NOEXCEPT
+{
+    return udp{ false };
+}
+
+udp udp::v6() NOEXCEPT
+{
+    return udp{ true };
+}
+
+udp udp::of(const endpoint& point) NOEXCEPT
+{
+    return udp{ point.address().is_v6() };
+}
+
+bool udp::is_v6() const NOEXCEPT
+{
+    return v6_;
+}
+
 // socket
 // ----------------------------------------------------------------------------
 
@@ -213,7 +241,20 @@ void socket::open(const tcp& protocol, code& ec) NOEXCEPT
     }
 
     int native{};
-    backend_of(executor_).open(descriptor_, protocol.is_v6(), native);
+    backend_of(executor_).open(descriptor_, protocol.is_v6(), false, native);
+    ec = to_code(native);
+}
+
+void socket::open(const udp& protocol, code& ec) NOEXCEPT
+{
+    if (is_open())
+    {
+        ec = error::connect_failed;
+        return;
+    }
+
+    int native{};
+    backend_of(executor_).open(descriptor_, protocol.is_v6(), true, native);
     ec = to_code(native);
 }
 
@@ -672,7 +713,7 @@ void acceptor::open(const tcp& protocol, code& ec) NOEXCEPT
     }
 
     int native{};
-    backend_of(executor_).open(descriptor_, protocol.is_v6(), native);
+    backend_of(executor_).open(descriptor_, protocol.is_v6(), false, native);
     ec = to_code(native);
 }
 

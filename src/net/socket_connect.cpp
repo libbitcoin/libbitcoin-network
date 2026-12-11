@@ -110,9 +110,9 @@ void socket::do_connect(const io::endpoints& range,
     BC_ASSERT_MSG(!websocket(), "socket is upgraded");
     BC_ASSERT_MSG(!get_base().is_open(), "connect on open socket");
 
-    if (!bind_.address().is_unspecified())
+    if (!bind_.address().is_unspecified() || datagram())
     {
-        do_connect_bound(range, zero, handler);
+        do_connect_one(range, zero, handler);
         return;
     }
 
@@ -122,14 +122,15 @@ void socket::do_connect(const io::endpoints& range,
             shared_from_this(), _1, _2, handler));
 }
 
-// Range connect closes socket before each attempt, discarding binding, so bound
-// endpoints (of bound family) are attempted singly.
-void socket::do_connect_bound(const io::endpoints& range, size_t index,
+// Range connect closes socket before each attempt, discarding binding and
+// protocol, so bound endpoints (of bound family) and udp endpoints are
+// attempted singly.
+void socket::do_connect_one(const io::endpoints& range, size_t index,
     const result_handler& handler) NOEXCEPT
 {
     BC_ASSERT(stranded());
 
-    index = next_bound(range, index);
+    index = next_one(range, index);
     if (index == range.size())
     {
         handler(error::resolve_failed);
@@ -138,11 +139,16 @@ void socket::do_connect_bound(const io::endpoints& range, size_t index,
 
     const auto peer = *std::next(range.begin(), index);
     auto& base = get_base();
+    const auto bound = !bind_.address().is_unspecified();
     code ec{};
     base.close(ec);
-    base.open(io::tcp::of(peer), ec);
 
-    if (!ec)
+    if (datagram())
+        base.open(io::udp::of(peer), ec);
+    else
+        base.open(io::tcp::of(peer), ec);
+
+    if (!ec && bound)
         base.bind(bind_, ec);
 
     if (ec)
@@ -153,20 +159,20 @@ void socket::do_connect_bound(const io::endpoints& range, size_t index,
     }
 
     base.async_connect(peer,
-        std::bind(&socket::handle_connect_bound,
+        std::bind(&socket::handle_connect_one,
             shared_from_this(), _1, range, add1(index), peer, handler));
 }
 
-void socket::handle_connect_bound(const code& ec,
+void socket::handle_connect_one(const code& ec,
     const io::endpoints& range, size_t next, const io::endpoint& peer,
     const result_handler& handler) NOEXCEPT
 {
     BC_ASSERT(stranded());
 
     if (ec && ec != error::operation_canceled && !stopped_.load() &&
-        next_bound(range, next) != range.size())
+        next_one(range, next) != range.size())
     {
-        do_connect_bound(range, next, handler);
+        do_connect_one(range, next, handler);
         return;
     }
 
@@ -174,9 +180,13 @@ void socket::handle_connect_bound(const code& ec,
 }
 
 // private
-size_t socket::next_bound(const io::endpoints& range,
+// The next endpoint, of the bound family if bound.
+size_t socket::next_one(const io::endpoints& range,
     size_t index) const NOEXCEPT
 {
+    if (bind_.address().is_unspecified())
+        return index;
+
     const auto v4 = bind_.address().is_v4();
     for (auto it = std::next(range.begin(), index); it != range.end();
         ++it, ++index)
@@ -240,7 +250,8 @@ void socket::do_handshake(const result_handler& handler) NOEXCEPT
     ////BC_ASSERT(stranded());
 
     code ignore{};
-    get_base().set_option(io::no_delay{ true }, ignore);
+    if (!datagram())
+        get_base().set_option(io::no_delay{ true }, ignore);
 
     if (!inbound_ || is_zero(timer_->timeout().count()) ||
         std::holds_alternative<std::monostate>(context_))

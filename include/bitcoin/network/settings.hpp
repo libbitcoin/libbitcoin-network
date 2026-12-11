@@ -50,6 +50,11 @@ struct BCT_API settings
         ref<const noise::context> noise_context;
     };
 
+    /// Udp (datagram) transport, connected only (not proxied, no tls).
+    struct udp
+    {
+    };
+
     /// The transport of a socket is selected by its context (none is clear).
     using transport = std::variant
     <
@@ -58,7 +63,8 @@ struct BCT_API settings
         ref<const p2ps::context>,
         ref<const zmtp::context>,
         ref<const noise::context>,
-        tls_noise
+        tls_noise,
+        udp
     >;
 
     struct BCT_API socks5

@@ -53,6 +53,24 @@ private:
     bool v6_;
 };
 
+/// The udp protocol of an address family.
+class BCT_API udp
+{
+public:
+    static udp v4() NOEXCEPT;
+    static udp v6() NOEXCEPT;
+
+    /// The protocol of the endpoint's address family.
+    static udp of(const endpoint& point) NOEXCEPT;
+
+    bool is_v6() const NOEXCEPT;
+    bool operator==(const udp& other) const NOEXCEPT = default;
+
+private:
+    explicit udp(bool v6) NOEXCEPT;
+    bool v6_;
+};
+
 /// Socket options.
 struct reuse_address { bool value; };
 struct v6_only { bool value; };
@@ -65,9 +83,10 @@ using native_handle = uintptr_t;
 using native_handle = int;
 #endif
 
-/// Not thread safe. Tcp stream socket. Asynchronous operations complete on
-/// executor, with operation_canceled if canceled or closed first. One read and
-/// one write may be pending at a time.
+/// Not thread safe. Tcp stream or udp datagram socket. Asynchronous operations
+/// complete on executor, with operation_canceled if canceled or closed first.
+/// One read and one write may be pending at a time. A connected udp socket
+/// sends and receives one datagram per operation.
 class BCT_API socket
 {
 public:
@@ -97,6 +116,7 @@ public:
     native_handle_type native_handle() const NOEXCEPT;
 
     void open(const tcp& protocol, code& ec) NOEXCEPT;
+    void open(const udp& protocol, code& ec) NOEXCEPT;
     void bind(const endpoint& point, code& ec) NOEXCEPT;
     void close(code& ec) NOEXCEPT;
     void cancel(code& ec) NOEXCEPT;
@@ -123,7 +143,7 @@ public:
     endpoint local_endpoint() const NOEXCEPT;
     endpoint remote_endpoint() const NOEXCEPT;
 
-    /// Connect (opening the socket for the endpoint's family if closed).
+    /// Connect (opening a tcp socket for the endpoint's family if closed).
     void async_connect(const endpoint& point,
         result_handler&& handler) NOEXCEPT;
 
