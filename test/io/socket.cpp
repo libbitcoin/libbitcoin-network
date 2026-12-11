@@ -24,7 +24,12 @@
         #pragma comment(lib, "ws2_32.lib")
     #endif
 #else
+    #include <cstddef>
+    #include <filesystem>
+    #include <fstream>
     #include <sys/socket.h>
+    #include <sys/un.h>
+    #include <unistd.h>
 #endif
 
 BC_AUTO_TEST_SUITE(io_socket_tests)
@@ -662,5 +667,210 @@ BC_AUTO_TEST_CASE(io_resolver__cancel__operation_canceled)
     context.run();
     BC_REQUIRE_EQUAL(resolved, error::operation_canceled);
 }
+
+#if !defined(HAVE_WINDOWS)
+
+// unix acceptor
+
+static std::string unique_unix_path(const char* tag)
+{
+    const auto dir = std::filesystem::temp_directory_path();
+    return (dir / ("bc-net-" + std::string(tag) + "-" +
+        std::to_string(::getpid()) + ".sock")).string();
+}
+
+static int connect_unix(const std::string& path)
+{
+    const auto fd = ::socket(AF_UNIX, SOCK_STREAM, 0);
+    if (fd < 0)
+        return -1;
+
+    sockaddr_un addr{};
+    addr.sun_family = AF_UNIX;
+    socklen_t len{};
+
+    if (!path.empty() && path.front() == '@')
+    {
+        const auto name = path.substr(1);
+        addr.sun_path[0] = '\0';
+        std::copy(name.begin(), name.end(), addr.sun_path + 1);
+        len = static_cast<socklen_t>(
+            offsetof(sockaddr_un, sun_path) + 1 + name.size());
+    }
+    else
+    {
+        std::copy(path.begin(), path.end(), addr.sun_path);
+        addr.sun_path[path.size()] = '\0';
+        len = static_cast<socklen_t>(
+            offsetof(sockaddr_un, sun_path) + path.size() + 1);
+    }
+
+    if (::connect(fd, reinterpret_cast<const sockaddr*>(&addr), len) != 0)
+    {
+        ::close(fd);
+        return -1;
+    }
+
+    return fd;
+}
+
+BC_AUTO_TEST_CASE(io_acceptor__bind_unix__closed__bad_stream)
+{
+    const auto path = unique_unix_path("closed");
+    {
+        std::ofstream file{ path };
+        file << "keep";
+    }
+
+    io::context context{};
+    io::acceptor acceptor{ context };
+    code ec{};
+    acceptor.bind_unix(path, ec);
+    BC_REQUIRE_EQUAL(ec, error::bad_stream);
+    BC_REQUIRE(std::filesystem::exists(path));
+    std::filesystem::remove(path);
+}
+
+BC_AUTO_TEST_CASE(io_acceptor__bind_unix__empty__invalid_argument)
+{
+    io::context context{};
+    io::acceptor acceptor{ context };
+    code ec{};
+    acceptor.open_unix(ec);
+    BC_REQUIRE_EQUAL(ec, error::success);
+    acceptor.bind_unix("", ec);
+    BC_REQUIRE_EQUAL(ec, system::error::invalid_argument);
+}
+
+BC_AUTO_TEST_CASE(io_acceptor__bind_unix__regular_file__preserved)
+{
+    const auto path = unique_unix_path("regular");
+    {
+        std::ofstream file{ path };
+        file << "keep";
+    }
+
+    io::context context{};
+    io::acceptor acceptor{ context };
+    code ec{};
+    acceptor.open_unix(ec);
+    BC_REQUIRE_EQUAL(ec, error::success);
+    acceptor.bind_unix(path, ec);
+    BC_REQUIRE_EQUAL(ec, error::address_in_use);
+    BC_REQUIRE(std::filesystem::exists(path));
+    std::filesystem::remove(path);
+}
+
+BC_AUTO_TEST_CASE(io_acceptor__bind_unix__active_listener__address_in_use)
+{
+    const auto path = unique_unix_path("active");
+    std::filesystem::remove(path);
+
+    io::context context{};
+    io::acceptor first{ context };
+    code ec{};
+    first.open_unix(ec);
+    BC_REQUIRE_EQUAL(ec, error::success);
+    first.bind_unix(path, ec);
+    BC_REQUIRE_EQUAL(ec, error::success);
+    first.listen(ec);
+    BC_REQUIRE_EQUAL(ec, error::success);
+
+    io::acceptor second{ context };
+    second.open_unix(ec);
+    BC_REQUIRE_EQUAL(ec, error::success);
+    second.bind_unix(path, ec);
+    BC_REQUIRE_EQUAL(ec, error::address_in_use);
+    BC_REQUIRE(std::filesystem::exists(path));
+
+    first.close(ec);
+    BC_REQUIRE(!std::filesystem::exists(path));
+}
+
+BC_AUTO_TEST_CASE(io_acceptor__bind_unix__stale_socket__accepts_and_unlinks)
+{
+    const auto path = unique_unix_path("stale");
+    std::filesystem::remove(path);
+
+    // Create a stale socket file left behind on disk.
+    const auto stale = ::socket(AF_UNIX, SOCK_STREAM, 0);
+    BC_REQUIRE(stale >= 0);
+    sockaddr_un addr{};
+    addr.sun_family = AF_UNIX;
+    std::copy(path.begin(), path.end(), addr.sun_path);
+    const auto len = static_cast<socklen_t>(
+        offsetof(sockaddr_un, sun_path) + path.size() + 1);
+    BC_REQUIRE_EQUAL(::bind(stale, reinterpret_cast<const sockaddr*>(&addr), len), 0);
+    ::close(stale);
+    BC_REQUIRE(std::filesystem::exists(path));
+
+    io::context context{};
+    io::acceptor acceptor{ context };
+    code ec{};
+    acceptor.open_unix(ec);
+    BC_REQUIRE_EQUAL(ec, error::success);
+    acceptor.bind_unix(path, ec);
+    BC_REQUIRE_EQUAL(ec, error::success);
+    acceptor.listen(ec);
+    BC_REQUIRE_EQUAL(ec, error::success);
+
+    const auto client = connect_unix(path);
+    BC_REQUIRE(client >= 0);
+
+    io::socket server{ context };
+    acceptor.accept(server, ec);
+    BC_REQUIRE_EQUAL(ec, error::success);
+
+    const std::string sent{ "ping" };
+    BC_REQUIRE_EQUAL(::send(client, sent.data(), sent.size(), 0),
+        static_cast<ssize_t>(sent.size()));
+
+    std::string received(sent.size(), '\0');
+    io::read(server, io::buffer(received), ec);
+    BC_REQUIRE_EQUAL(ec, error::success);
+    BC_REQUIRE_EQUAL(received, sent);
+
+    ::close(client);
+    acceptor.close(ec);
+    BC_REQUIRE(!std::filesystem::exists(path));
+}
+
+#if defined(__linux__)
+BC_AUTO_TEST_CASE(io_acceptor__bind_unix__abstract__accepts)
+{
+    const auto path = "@bc-net-abstract-" + std::to_string(::getpid());
+
+    io::context context{};
+    io::acceptor acceptor{ context };
+    code ec{};
+    acceptor.open_unix(ec);
+    BC_REQUIRE_EQUAL(ec, error::success);
+    acceptor.bind_unix(path, ec);
+    BC_REQUIRE_EQUAL(ec, error::success);
+    acceptor.listen(ec);
+    BC_REQUIRE_EQUAL(ec, error::success);
+
+    const auto client = connect_unix(path);
+    BC_REQUIRE(client >= 0);
+
+    io::socket server{ context };
+    acceptor.accept(server, ec);
+    BC_REQUIRE_EQUAL(ec, error::success);
+
+    const std::string sent{ "pong" };
+    BC_REQUIRE_EQUAL(::send(client, sent.data(), sent.size(), 0),
+        static_cast<ssize_t>(sent.size()));
+
+    std::string received(sent.size(), '\0');
+    io::read(server, io::buffer(received), ec);
+    BC_REQUIRE_EQUAL(ec, error::success);
+    BC_REQUIRE_EQUAL(received, sent);
+
+    ::close(client);
+    acceptor.close(ec);
+}
+#endif
+
+#endif
 
 BC_AUTO_TEST_SUITE_END()

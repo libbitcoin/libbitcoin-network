@@ -129,6 +129,7 @@ struct BCT_API settings
         std::string name;
 
         config::authorities binds{};
+        std::vector<std::string> ipcs{};
         uint16_t bind_port{ 0 };
         uint16_t connections{ 0 };
         uint32_t inactivity_minutes{ 10 };

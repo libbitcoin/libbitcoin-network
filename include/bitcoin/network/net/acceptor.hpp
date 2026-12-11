@@ -60,6 +60,9 @@ public:
     /// Start the listener on the specified ip address and port (call once).
     virtual code start(const config::authority& local) NOEXCEPT;
 
+    /// Start the listener on the specified Unix domain socket path (call once).
+    virtual code start_unix(const std::string& path) NOEXCEPT;
+
     /// Cancel work (idempotent), handler signals completion.
     virtual void stop() NOEXCEPT;
 
@@ -68,6 +71,9 @@ public:
 
     /// The local endpoint to which this acceptor is bound (requires strand).
     virtual config::authority local() const NOEXCEPT;
+
+    /// The bound Unix domain socket path, empty if not a Unix acceptor.
+    virtual const std::string& unix_path() const NOEXCEPT;
 
     /// Methods.
     /// -----------------------------------------------------------------------
@@ -103,6 +109,7 @@ protected:
 
     // These are protected by strand.
     io::acceptor acceptor_;
+    std::string unix_path_{};
     bool stopped_{ true };
 
 private:
