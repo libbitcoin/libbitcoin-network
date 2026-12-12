@@ -34,7 +34,7 @@ struct BCT_API compact_block
 {
     typedef std::shared_ptr<const compact_block> cptr;
     typedef system::mini_hash short_id;
-    typedef std_vector<short_id> short_id_list;
+    typedef std::vector<short_id> short_id_list;
 
     static constexpr uint8_t identifier{ identifiers::compact_block };
     static const uint32_t version_minimum;

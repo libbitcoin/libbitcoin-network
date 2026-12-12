@@ -31,7 +31,7 @@ namespace peer {
 /// see also get_blocks.
 struct BCT_API get_headers
 {
-    typedef std_vector<size_t> indexes;
+    typedef std::vector<size_t> indexes;
     typedef std::shared_ptr<const get_headers> cptr;
 
     static constexpr uint8_t identifier{ identifiers::get_headers };

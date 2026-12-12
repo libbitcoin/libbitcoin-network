@@ -126,7 +126,6 @@ inventory_items headers::to_inventory(inventory::type_id type) const NOEXCEPT
         out.push_back({ type, header->hash() });
 
     // emplace_back aggregate initialization requires clang 16.
-    // Also fails with pmr vector.
     ////out.emplace_back(type, header->hash());
 
     return out;
