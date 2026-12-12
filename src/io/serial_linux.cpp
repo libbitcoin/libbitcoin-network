@@ -23,9 +23,28 @@
 // The kernel termios2 interface conflicts with <termios.h>, so it is isolated
 // in this translation unit (native.hpp does not include <termios.h>).
 #include <cerrno>
+#include <asm/ioctls.h>
 #include <asm/termbits.h>
 #include <sys/ioctl.h>
 #include "native.hpp"
+
+// powerpc has no termios2, its termios carries the speeds.
+#if defined(TCGETS2)
+    #define TERMIOS termios2
+    #define GET_TERMIOS TCGETS2
+    #define SET_TERMIOS TCSETS2
+#else
+    #define TERMIOS termios
+    #define GET_TERMIOS TCGETS
+    #define SET_TERMIOS TCSETS
+#endif
+
+// glibc takes an unsigned long ioctl request, musl takes an int.
+#if defined(__GLIBC__)
+    using ioctl_request = unsigned long;
+#else
+    using ioctl_request = int;
+#endif
 
 namespace libbitcoin {
 namespace network {
@@ -34,8 +53,8 @@ namespace detail {
 
 bool set_speed(native_socket handle, uint32_t rate, int& native) NOEXCEPT
 {
-    struct termios2 term{};
-    if (::ioctl(handle, TCGETS2, &term) != 0)
+    struct TERMIOS term{};
+    if (::ioctl(handle, static_cast<ioctl_request>(GET_TERMIOS), &term) != 0)
     {
         native = errno;
         return false;
@@ -45,7 +64,7 @@ bool set_speed(native_socket handle, uint32_t rate, int& native) NOEXCEPT
     term.c_cflag |= static_cast<tcflag_t>(BOTHER | (BOTHER << IBSHIFT));
     term.c_ispeed = rate;
     term.c_ospeed = rate;
-    if (::ioctl(handle, TCSETS2, &term) != 0)
+    if (::ioctl(handle, static_cast<ioctl_request>(SET_TERMIOS), &term) != 0)
     {
         native = errno;
         return false;
@@ -59,5 +78,9 @@ bool set_speed(native_socket handle, uint32_t rate, int& native) NOEXCEPT
 } // namespace io
 } // namespace network
 } // namespace libbitcoin
+
+#undef TERMIOS
+#undef GET_TERMIOS
+#undef SET_TERMIOS
 
 #endif
