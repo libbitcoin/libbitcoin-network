@@ -134,7 +134,7 @@ BC_AUTO_TEST_CASE(settings__udp_server__defaults__expected)
 BC_AUTO_TEST_CASE(settings__udp_server__client__enabled)
 {
     settings::udp_server instance{ "test" };
-    instance.clients.emplace_back("127.0.0.1", 8125);
+    instance.clients.emplace_back("127.0.0.1", 8125_u16);
     BC_REQUIRE(instance.enabled());
 }
 
