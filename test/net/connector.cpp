@@ -100,7 +100,7 @@ BC_AUTO_TEST_CASE(connector__connect_address__bogus_address_suspended__service_s
     BC_REQUIRE(result);
 }
 
-BC_AUTO_TEST_CASE(connector__connect_address__bogus_address__operation_timeout)
+BC_AUTO_TEST_CASE(connector__connect_address__bogus_address__net_unreachable_race_operation_timeout)
 {
     logger log{};
     log.stop();
@@ -113,13 +113,11 @@ BC_AUTO_TEST_CASE(connector__connect_address__bogus_address__operation_timeout)
 
     io::post(strand, [&]() NOEXCEPT
     {
-        // DNS resolve failure (race), timeout includes a socket.
+        // Unreachable network (race), timeout includes a socket.
         instance->connect(config::endpoint{ "42.42.42.42:42" },
             [&](const code& ec, const socket::ptr& socket) NOEXCEPT
             {
-                result &= (ec == error::operation_timeout);
-                result &= !is_null(socket);
-                result &= socket->stopped();
+                result &= ((ec == error::net_unreachable && !socket) || (ec == error::operation_timeout && socket && socket->stopped()));
             });
 
         std::this_thread::sleep_for(microseconds(1));
@@ -131,7 +129,7 @@ BC_AUTO_TEST_CASE(connector__connect_address__bogus_address__operation_timeout)
     BC_REQUIRE(result);
 }
 
-BC_AUTO_TEST_CASE(connector__connect_authority__bogus_authority__operation_timeout)
+BC_AUTO_TEST_CASE(connector__connect_authority__bogus_authority__net_unreachable_race_operation_timeout)
 {
     logger log{};
     log.stop();
@@ -144,13 +142,11 @@ BC_AUTO_TEST_CASE(connector__connect_authority__bogus_authority__operation_timeo
 
     io::post(strand, [&, instance]() NOEXCEPT
     {
-        // IP address times out (never a resolve failure), timeout includes a socket.
+        // Unreachable network (race), timeout includes a socket.
         instance->connect(config::authority{ "42.42.42.42:42" },
             [&](const code& ec, const socket::ptr& socket) NOEXCEPT
             {
-                result &= (ec == error::operation_timeout);
-                result &= !is_null(socket);
-                result &= socket->stopped();
+                result &= ((ec == error::net_unreachable && !socket) || (ec == error::operation_timeout && socket && socket->stopped()));
             });
 
         std::this_thread::sleep_for(microseconds(1));
