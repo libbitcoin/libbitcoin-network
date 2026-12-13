@@ -183,7 +183,7 @@ BC_AUTO_TEST_CASE(http_codings__decoder__bytewise__expected)
     std::for_each(coded.begin(), coded.end(), [&](uint8_t byte) NOEXCEPT
     {
         size_t consumed{};
-        coder.write(out, consumed, system::data_chunk{ byte }, 0, ec);
+        coder.write(out, consumed, system::data_chunk{ byte }, ec);
     });
 
     BC_REQUIRE(!ec);

@@ -77,12 +77,11 @@ public:
     /// The decoded body is limited to limit bytes (zero is unlimited).
     decoder(const codings& value, size_t limit) NOEXCEPT;
 
-    /// Decode from in, appending to out, until in is consumed or out has grown
-    /// by at least step (zero is unlimited), setting bytes of in consumed. Sets
-    /// ec to bad_transfer_encoding or bad_content_encoding if coding is
-    /// invalid, or body_limit if decoded body exceeds limit.
+    /// Decode from in, appending to out, until in is consumed, setting bytes
+    /// of in consumed. Sets ec to bad_transfer_encoding or bad_content_encoding
+    /// if coding is invalid, or body_limit if decoded body exceeds limit.
     void write(system::data_chunk& out, size_t& consumed,
-        const system::data_slice& in, size_t step, code& ec) NOEXCEPT;
+        const system::data_slice& in, code& ec) NOEXCEPT;
 
     /// Every coding has ended, with no input remaining.
     bool done() const NOEXCEPT;

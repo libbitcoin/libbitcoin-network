@@ -274,6 +274,18 @@ BC_AUTO_TEST_CASE(http_parser__put__bytewise_transfer_gzip_chunked__decoded_body
     BC_REQUIRE(rest.empty());
 }
 
+BC_AUTO_TEST_CASE(http_parser__put__content_encoding_gzip_deflate_over_step__decoded_body)
+{
+    string_parser<true> instance{};
+    std::string rest{};
+    const std::string body(200000, 'a');
+    const auto coded = system::to_string(encode(system::to_chunk(body), codings{ { coding::gzip, coding::deflate }, {} }));
+    const auto ec = feed(instance, "POST / HTTP/1.1\r\nContent-Encoding: gzip, deflate\r\nContent-Length: " + std::to_string(coded.size()) + "\r\n\r\n" + coded, rest);
+    BC_REQUIRE(!ec);
+    BC_REQUIRE(instance.is_done());
+    BC_REQUIRE_EQUAL(instance.get().body(), body);
+}
+
 BC_AUTO_TEST_CASE(http_parser__put__content_encoding_identity__raw_body)
 {
     string_parser<true> instance{};
