@@ -31,9 +31,6 @@ namespace http {
 constexpr std::string_view line_end{ "\r\n" };
 constexpr std::string_view section_end{ "\r\n\r\n" };
 
-// Decoded bytes per decode step, which bounds those held for a paused reader.
-constexpr size_t decoded_step = 65536;
-
 TEMPLATE
 CLASS::parser() NOEXCEPT
   : parser(message_type{})
@@ -498,7 +495,7 @@ bool CLASS::deliver(code& ec) NOEXCEPT
     return true;
 }
 
-// Each part of the coded body is decoded in steps, each delivered.
+// Each part of the coded body is decoded and delivered.
 TEMPLATE
 size_t CLASS::put_coded(const std::string_view& data, code& ec) NOEXCEPT
 {
@@ -507,8 +504,7 @@ size_t CLASS::put_coded(const std::string_view& data, code& ec) NOEXCEPT
 
     size_t used{};
     const auto end = std::next(data.data(), data.size());
-    decoder_->write(decoded_, used, system::data_slice(data.data(), end),
-        decoded_step, ec);
+    decoder_->write(decoded_, used, system::data_slice(data.data(), end), ec);
 
     if (ec)
         return {};

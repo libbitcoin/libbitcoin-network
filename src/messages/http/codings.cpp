@@ -185,53 +185,67 @@ bool decoder::done() const NOEXCEPT
         });
 }
 
-// First stage decodes in, each other the output of preceding stage.
-// Each stage pauses past limit, and last also at step.
+// First stage decodes in, each other the output of preceding stage. Output of
+// each stage, decoded or queued for the next, is limited. Stages repeat until
+// none progresses.
 void decoder::write(data_chunk& out, size_t& consumed, const data_slice& in,
-    size_t step, code& ec) NOEXCEPT
+    code& ec) NOEXCEPT
 {
     consumed = zero;
     const auto start = out.size();
-    const auto room = is_zero(limit_) ? zero :
-        add1(limit_ - std::min(limit_, total_));
-    for (size_t index{}; index < stages_.size(); ++index)
+    for (auto progress = true; progress;)
     {
-        auto& item = stages_[index];
-        const auto first = is_zero(index);
-        const auto last = index == sub1(stages_.size());
-        auto& sink = last ? out : stages_[add1(index)].input;
-        const data_slice source = first ? in : data_slice(item.input);
-
-        auto pause = room;
-        if (last && !is_zero(step))
-            pause = is_zero(room) ? step : std::min(step, room);
-
-        size_t used{};
-        const auto valid = std::visit([&](auto& coder) NOEXCEPT
+        progress = false;
+        for (size_t index{}; index < stages_.size(); ++index)
         {
-            return coder.write(sink, used, source, pause);
-        }, item.value);
+            auto& item = stages_[index];
+            const auto first = is_zero(index);
+            const auto last = index == sub1(stages_.size());
+            auto& sink = last ? out : stages_[add1(index)].input;
+            const auto source = first ?
+                data_slice(std::next(in.begin(), consumed), in.end()) :
+                data_slice(item.input);
 
-        if (!valid)
-        {
-            ec = to_http_code(item.fault);
-            return;
+            if (source.empty())
+                continue;
+
+            const auto held = [&]() NOEXCEPT
+            {
+                return last ? ceilinged_add(total_, out.size() - start) :
+                    sink.size();
+            };
+
+            size_t used{};
+            const auto pause = is_zero(limit_) ? zero :
+                ceilinged_add(limit_ - std::min(limit_, held()), one);
+            const auto valid = std::visit([&](auto& coder) NOEXCEPT
+            {
+                return coder.write(sink, used, source, pause);
+            }, item.value);
+
+            if (!valid)
+            {
+                ec = to_http_code(item.fault);
+                return;
+            }
+
+            if (!is_zero(limit_) && held() > limit_)
+            {
+                ec = to_http_code(http_error_t::body_limit);
+                return;
+            }
+
+            if (first)
+                consumed += used;
+            else
+                item.input.erase(item.input.begin(),
+                    std::next(item.input.begin(), used));
+
+            progress = progress || !is_zero(used);
         }
-
-        if (first)
-            consumed = used;
-        else
-            item.input.erase(item.input.begin(),
-                std::next(item.input.begin(), used));
     }
 
     total_ += out.size() - start;
-    if (!is_zero(limit_) && total_ > limit_)
-    {
-        ec = to_http_code(http_error_t::body_limit);
-        return;
-    }
-
     ec.clear();
 }
 
@@ -258,7 +272,7 @@ data_chunk decode(const data_slice& body, const codings& value, size_t limit,
         size_t used{};
         const auto before = out.size();
         const auto begin = std::next(body.begin(), offset);
-        coder.write(out, used, data_slice(begin, body.end()), zero, ec);
+        coder.write(out, used, data_slice(begin, body.end()), ec);
         if (ec)
             return {};
 
