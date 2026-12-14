@@ -477,6 +477,11 @@ bool settings::http_server::authorize() const NOEXCEPT
     return !credentials.empty();
 }
 
+steady_clock::duration settings::http_server::authorize_timeout() const NOEXCEPT
+{
+    return seconds(authorize() ? authorize_timeout_seconds : 0u);
+}
+
 bool settings::http_server::authorized(const hash_digest& digest) const NOEXCEPT
 {
     return to_credential(credentials, digest) != credentials.end();

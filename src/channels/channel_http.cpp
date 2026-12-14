@@ -82,14 +82,33 @@ BC_PUSH_WARNING(NO_THROW_IN_NOEXCEPT)
 void channel_http::stopping(const code& ec) NOEXCEPT
 {
     BC_ASSERT(stranded());
+    authorization_->stop();
     channel::stopping(ec);
     dispatcher_.stop(ec);
 }
 
+// Authorization is timed from the first resume, independent of pause.
 void channel_http::resume() NOEXCEPT
 {
     BC_ASSERT(stranded());
     channel::resume();
+
+    if (stopped() || authorized_ || std::exchange(timed_, true) ||
+        is_zero(options_.authorize_timeout().count()))
+        return;
+
+    authorization_->start(std::bind(&channel_http::handle_authorization,
+        shared_from_base<channel_http>(), _1));
+}
+
+void channel_http::handle_authorization(const code& ec) NOEXCEPT
+{
+    BC_ASSERT(stranded());
+
+    if (stopped() || ec == error::operation_canceled)
+        return;
+
+    stop(ec ? ec : code{ error::channel_timeout });
 }
 
 // Read cycle.
@@ -413,7 +432,10 @@ void channel_http::set_authorized(const hash_digest& digest) NOEXCEPT
     {
         authorized_ = options_.authorized(digest);
         if (authorized_)
+        {
             digest_ = digest;
+            authorization_->stop();
+        }
     }
 }
 

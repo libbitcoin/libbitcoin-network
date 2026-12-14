@@ -299,8 +299,14 @@ struct BCT_API settings
         /// Not security, just compat for bitcoind on secured LAN.
         config::credentials credentials{};
 
+        /// Seconds allowed for required authorization, zero is unlimited.
+        uint32_t authorize_timeout_seconds{ 15 };
+
         /// Requires basic authorization.
         virtual bool authorize() const NOEXCEPT;
+
+        /// Time allowed for required authorization, zero if unlimited.
+        virtual steady_clock::duration authorize_timeout() const NOEXCEPT;
 
         /// True if the digest is authorized (for the method).
         virtual bool authorized(
