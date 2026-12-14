@@ -131,6 +131,7 @@ struct BCT_API settings
         config::authorities binds{};
         uint16_t bind_port{ 0 };
         uint16_t connections{ 0 };
+        uint16_t address_connections{ 0 };
         uint32_t inactivity_minutes{ 10 };
         uint32_t expiration_minutes{ 60 };
         uint32_t minimum_buffer{ 4 * kilobyte };

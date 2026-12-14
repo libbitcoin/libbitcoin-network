@@ -285,6 +285,16 @@ static settings::secure_server enabled_options()
 
 static const auto one_connection = enabled_options();
 
+static settings::secure_server address_limited_options()
+{
+    auto options = enabled_options();
+    options.connections = 2;
+    options.address_connections = 1;
+    return options;
+}
+
+static const auto one_per_address = address_limited_options();
+
 class mock_server
   : public session_server
 {
@@ -442,6 +452,27 @@ BC_AUTO_TEST_CASE(session_server__accept__pending_handshake__second_client_dropp
     io::context io{};
     io::socket first{ io };
     REQUIRE_SUCCESS(first, connect, test::loopback(session->port()));
+
+    io::socket second{ io };
+    REQUIRE_SUCCESS(second, connect, test::loopback(session->port()));
+    BC_REQUIRE(dropped(second));
+
+    stop(instance, session);
+    instance.close();
+}
+
+BC_AUTO_TEST_CASE(session_server__accept__address_limit__second_client_dropped)
+{
+    const logger log{};
+    settings set(test::network_settings());
+    net instance(set, log);
+    const auto session = std::make_shared<mock_server>(instance, 1, one_per_address);
+    BC_REQUIRE_EQUAL(start_server(instance, session), error::success);
+
+    io::context io{};
+    io::socket first{ io };
+    REQUIRE_SUCCESS(first, connect, test::loopback(session->port()));
+    BC_REQUIRE(session->require_attached());
 
     io::socket second{ io };
     REQUIRE_SUCCESS(second, connect, test::loopback(session->port()));
