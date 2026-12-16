@@ -79,8 +79,9 @@ static hash_digest frame_digest(chacha20_poly1305& cipher, uint64_t& nonce,
     for (size_t start = 0; start < payload.size(); start += chunk_size)
     {
         const auto end = std::min(payload.size(), start + chunk_size);
-        seal(cipher, nonce, { std::next(payload.begin(), start),
-            std::next(payload.begin(), end) }, out);
+        const auto first = std::next(payload.begin(), start);
+        const auto last = std::next(payload.begin(), end);
+        seal(cipher, nonce, { first, last }, out);
     }
 
     return sha256_hash(out);

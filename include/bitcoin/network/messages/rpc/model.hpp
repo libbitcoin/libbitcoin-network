@@ -214,11 +214,11 @@ BCT_API bool to_units(uint64_t& out, number_t value,
 BCT_API bool to_units(uint64_t& out, const value_t& value,
     uint8_t decimals) NOEXCEPT;
 
-DECLARE_JSON_TAG_INVOKE(version);
-DECLARE_JSON_TAG_INVOKE(value_t);
-DECLARE_JSON_TAG_INVOKE(identity_t);
-DECLARE_JSON_TAG_INVOKE(request_t);
-DECLARE_JSON_TAG_INVOKE(response_t);
+DECLARE_JSON_TAG_INVOKE(BCT_API, version);
+DECLARE_JSON_TAG_INVOKE(BCT_API, value_t);
+DECLARE_JSON_TAG_INVOKE(BCT_API, identity_t);
+DECLARE_JSON_TAG_INVOKE(BCT_API, request_t);
+DECLARE_JSON_TAG_INVOKE(BCT_API, response_t);
 
 } // namespace rpc
 } // namespace network

@@ -58,6 +58,7 @@ void socket::do_stop() NOEXCEPT
 
     code ignore{};
     auto& layer = get_base();
+    layer.cancel(ignore);
     layer.shutdown(io::socket::shutdown_type::both, ignore);
     layer.close(ignore);
 }

@@ -60,6 +60,8 @@ public:
       : channel(log, socket, identifier, settings, options),
         options_(options),
         in_band_(in_band),
+        authorization_(system::emplace_shared<deadline>(log, socket->strand(),
+            options.authorize_timeout())),
         request_buffer_(options.maximum_request),
         authorized_(!options.authorize())
     {
@@ -170,10 +172,12 @@ private:
     std::string log_message(const http::response& response) const NOEXCEPT;
     std::string log_message(const http::request& request,
         size_t bytes) const NOEXCEPT;
+    void handle_authorization(const code& ec) NOEXCEPT;
 
     // These are thread safe.
     const options_t& options_;
     const bool in_band_;
+    const deadline::ptr authorization_;
 
     // These are protected by strand.
     http::flat_buffer request_buffer_;
@@ -183,6 +187,7 @@ private:
     std::string allowed_{};
     bool reading_{};
     bool claimed_{};
+    bool timed_{};
     bool authorized_;
 };
 

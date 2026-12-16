@@ -535,8 +535,7 @@ void socket::do_http_write_header(const header_state::ptr& out,
         return;
     }
 
-    const io::const_buffer data{ out->header.data(),
-        out->header.size() };
+    const io::const_buffer data{ out->header.data(), out->header.size() };
 
     transmit({ &data, one }, true,
         std::bind(&socket::handle_http_write_header,

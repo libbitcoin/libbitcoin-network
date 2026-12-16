@@ -232,6 +232,13 @@ void session_inbound::handle_accepted(const code& ec,
         return;
     }
 
+    if (!store(socket->address()))
+    {
+        LOGV("Dropping peer [" << socket->endpoint() << "] (address limit).");
+        socket->stop();
+        return;
+    }
+
     const auto channel = create_channel(socket);
 
     LOGS("Accepted peer connection [" << channel->endpoint()
@@ -255,6 +262,37 @@ bool session_inbound::whitelisted(const config::address& address) const NOEXCEPT
 bool session_inbound::enabled() const NOEXCEPT
 {
     return true;
+}
+
+// Count a connection against the address, false if the address is at limit.
+bool session_inbound::store(const config::address& address) NOEXCEPT
+{
+    BC_ASSERT(stranded());
+
+    const auto limit = network_settings().inbound.address_connections;
+    if (is_zero(limit))
+        return true;
+
+    auto& count = addresses_[address.to_host()];
+    if (count >= limit)
+        return false;
+
+    ++count;
+    return true;
+}
+
+void session_inbound::unstore(const config::address& address) NOEXCEPT
+{
+    BC_ASSERT(stranded());
+
+    if (is_zero(network_settings().inbound.address_connections))
+        return;
+
+    const auto it = addresses_.find(address.to_host());
+    if (is_one(it->second))
+        addresses_.erase(it);
+    else
+        --it->second;
 }
 
 // Completion sequence.
@@ -306,11 +344,13 @@ void session_inbound::attach_protocols(
 }
 
 void session_inbound::handle_channel_stop(const code& LOG_ONLY(ec),
-    const channel::ptr& LOG_ONLY(channel)) NOEXCEPT
+    const channel::ptr& channel) NOEXCEPT
 {
     BC_ASSERT(stranded());
     LOGS("Inbound peer channel stop [" << channel->endpoint() << "] "
         << ec.message());
+
+    unstore(channel->address());
 }
 
 BC_POP_WARNING()

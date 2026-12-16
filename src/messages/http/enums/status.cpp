@@ -110,8 +110,8 @@ status to_status(uint32_t code) NOEXCEPT
 std::string status_string(status code) NOEXCEPT
 {
     const auto it = std::ranges::find(statuses, code, &status_name::code);
-    return std::string{ it == statuses.end() ? "<unknown-status>" :
-        it->reason };
+    const auto unknown = (it == statuses.end());
+    return std::string{ unknown ? "<unknown-status>" : it->reason };
 }
 
 } // namespace http

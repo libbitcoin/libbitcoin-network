@@ -97,6 +97,8 @@ private:
         const channel::ptr& channel) NOEXCEPT;
     void handle_channel_stop(const code& ec,
         const channel::ptr& channel) NOEXCEPT;
+    bool store(const config::address& address) NOEXCEPT;
+    void unstore(const config::address& address) NOEXCEPT;
 
     // This is thread safe (mostly).
     net& network_;
@@ -109,6 +111,7 @@ private:
     // These are protected by strand.
     size_t channel_count_{};
     size_t handshake_count_{};
+    std::unordered_map<std::string, size_t> addresses_{};
 };
 
 } // namespace network

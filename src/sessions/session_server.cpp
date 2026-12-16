@@ -251,6 +251,13 @@ void session_server::handle_accepted(const code& ec, const socket::ptr& socket,
         return;
     }
 
+    if (!store(socket->address()))
+    {
+        LOGV("Dropping client [" << socket->endpoint() << "] (address limit).");
+        socket->stop();
+        return;
+    }
+
     // Creates channel_xxxx cast as channel::ptr.
     const auto channel = create_channel(socket);
 
@@ -280,6 +287,37 @@ bool session_server::whitelisted(const config::address& address) const NOEXCEPT
 bool session_server::enabled() const NOEXCEPT
 {
     return true;
+}
+
+// Count a connection against the address, false if the address is at limit.
+bool session_server::store(const config::address& address) NOEXCEPT
+{
+    BC_ASSERT(stranded());
+
+    const auto limit = options_.address_connections;
+    if (is_zero(limit))
+        return true;
+
+    auto& count = addresses_[address.to_host()];
+    if (count >= limit)
+        return false;
+
+    ++count;
+    return true;
+}
+
+void session_server::unstore(const config::address& address) NOEXCEPT
+{
+    BC_ASSERT(stranded());
+
+    if (is_zero(options_.address_connections))
+        return;
+
+    const auto it = addresses_.find(address.to_host());
+    if (is_one(it->second))
+        addresses_.erase(it);
+    else
+        --it->second;
 }
 
 // Channel sequence.
@@ -314,11 +352,13 @@ void session_server::handle_channel_start(const code& LOG_ONLY(ec),
 }
 
 void session_server::handle_channel_stop(const code& LOG_ONLY(ec),
-    const channel::ptr& LOG_ONLY(channel)) NOEXCEPT
+    const channel::ptr& channel) NOEXCEPT
 {
     BC_ASSERT(stranded());
     LOGS("Inbound " << name_ << " channel stop [" << channel->endpoint()
         << "] " << ec.message());
+
+    unstore(channel->address());
 
     BC_ASSERT(!is_zero(channel_count_));
     channel_count_ = floored_subtract(channel_count_, one);
