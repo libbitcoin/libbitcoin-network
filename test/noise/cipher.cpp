@@ -40,8 +40,10 @@ static bool handshake(cipher& initiator, cipher& responder)
 
 static bool complete_tampered(size_t index)
 {
-    cipher initiator{ sv2_noise::initiator_secret,
-        sv2_noise::initiator_ellswift };
+    cipher initiator
+    {
+        sv2_noise::initiator_secret, sv2_noise::initiator_ellswift
+    };
 
     cipher::act1 request{};
     cipher::key static_key{};
