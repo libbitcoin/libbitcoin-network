@@ -50,13 +50,13 @@ BCT_API time_t zulu_time() NOEXCEPT;
 BCT_API uint32_t unix_time() NOEXCEPT;
 
 /// Specified zulu (utc) time as local time: "yyyy-mm-ddThh:mm:ssL".
-BCT_API std::string BCT_API format_local_time(time_t time) NOEXCEPT;
+BCT_API std::string format_local_time(time_t time) NOEXCEPT;
 
 /// Specified zulu (utc) time as RFC 3339 utc: "yyyy-mm-ddThh:mm:ssZ".
-BCT_API std::string BCT_API format_zulu_time(time_t time) NOEXCEPT;
+BCT_API std::string format_zulu_time(time_t time) NOEXCEPT;
 
 /// Specified zulu (utc) time as RFC 7231 utc: "Day, DD Mon YYYY HH:MM:SS GMT"
-BCT_API std::string BCT_API format_http_time(time_t time) NOEXCEPT;
+BCT_API std::string format_http_time(time_t time) NOEXCEPT;
 
 } // namespace network
 } // namespace libbitcoin
