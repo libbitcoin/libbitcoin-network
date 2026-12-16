@@ -26,19 +26,23 @@
 
 #include <bitcoin/system.hpp>
 
-// We use the generic helper definitions in libbitcoin to define BCT_API
-// and BCT_INTERNAL. BCT_API is used for the public API symbols. It either DLL
-// imports or DLL exports (or does nothing for static build) BCT_INTERNAL is
-// used for non-api symbols.
+// We use the generic helper definitions in libbitcoin to define BCT_API,
+// BCT_EXTERN and BCT_INTERNAL. BCT_API is used for the public API symbols. It
+// either DLL imports or DLL exports (or does nothing for static build).
+// BCT_EXTERN is used for public explicit instantiation declarations.
+// BCT_INTERNAL is used for non-api symbols.
 
 #if defined BCT_STATIC
     #define BCT_API
+    #define BCT_EXTERN
     #define BCT_INTERNAL
 #elif defined BCT_DLL
     #define BCT_API      BC_HELPER_DLL_EXPORT
+    #define BCT_EXTERN   BC_HELPER_DLL_EXTERN
     #define BCT_INTERNAL BC_HELPER_DLL_LOCAL
 #else
     #define BCT_API      BC_HELPER_DLL_IMPORT
+    #define BCT_EXTERN   BC_HELPER_DLL_IMPORT
     #define BCT_INTERNAL BC_HELPER_DLL_LOCAL
 #endif
 

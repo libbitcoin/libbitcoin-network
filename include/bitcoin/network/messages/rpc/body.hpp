@@ -91,7 +91,7 @@ struct message_type
 /// Derived http body for JSON-RPC messages.
 /// Extends json::body with JSON-RPC validation.
 template <typename Message>
-struct BCT_API body
+struct body
   : public json::body<message_type<Message>>
 {
     using message_value = message_type<Message>;
@@ -163,8 +163,8 @@ struct BCT_API body
     };
 };
 
-extern template struct BCT_API body<request_t>;
-extern template struct BCT_API body<response_t>;
+extern template struct BCT_EXTERN body<request_t>;
+extern template struct BCT_EXTERN body<response_t>;
 
 using request_body = body<request_t>;
 using request = request_body::value_type;
