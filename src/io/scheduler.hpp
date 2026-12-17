@@ -148,6 +148,7 @@ private:
     size_t waiting_backend_{};
     size_t pass_{};
     bool timed_{};
+    bool waking_{};
 #endif
 
     // These are protected by resolve_mutex_.
