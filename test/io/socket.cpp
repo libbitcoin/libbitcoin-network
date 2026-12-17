@@ -78,6 +78,19 @@ struct loopback_fixture
     uint16_t port{};
 };
 
+// Posts itself to context until stopped.
+struct reposter
+{
+    void operator()() NOEXCEPT
+    {
+        if (!stopped)
+            io::post(context, [this]() NOEXCEPT { (*this)(); });
+    }
+
+    io::context& context;
+    bool stopped{};
+};
+
 // acceptor
 
 BC_AUTO_TEST_CASE(io_acceptor__construct__unbindable__closed)
@@ -126,6 +139,22 @@ BC_FIXTURE_TEST_CASE(io_acceptor__async_accept__open_peer__connect_failed, loopb
     acceptor.async_accept(server, [&](const code& ec) NOEXCEPT { accepted = ec; });
     context.run();
     BC_REQUIRE_EQUAL(accepted, error::connect_failed);
+}
+
+BC_FIXTURE_TEST_CASE(io_acceptor__async_accept__handler_reposting__accepted, loopback_fixture)
+{
+    reposter work{ context };
+    code accepted{ error::unknown };
+    acceptor.async_accept(server, [&](const code& ec) NOEXCEPT
+    {
+        accepted = ec;
+        work.stopped = true;
+    });
+
+    client.async_connect(target(), [&](const code&) NOEXCEPT {});
+    work();
+    context.run();
+    BC_REQUIRE_EQUAL(accepted, error::success);
 }
 
 // connect

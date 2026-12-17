@@ -185,8 +185,12 @@ private:
 #else
     bool add(const descriptor_ptr& descriptor, int& native) NOEXCEPT;
     bool perform(operation* op) NOEXCEPT;
-    void ready(const descriptor_ptr& descriptor, bool read, bool write,
+    void ready(uint64_t key, bool read, bool write,
         std::vector<handler>& out) NOEXCEPT;
+#if !defined(HAVE_KQUEUE)
+    bool take(std::vector<handler>& out) NOEXCEPT;
+    bool signal() NOEXCEPT;
+#endif
 
     int handle_{ -1 };
 #if defined(HAVE_KQUEUE)
@@ -194,9 +198,12 @@ private:
 #else
     int interrupter_{ -1 };
 
-    // Posted handlers (one interrupter unit each), protected by posted_mutex_.
+    // These are protected by posted_mutex_.
     std::mutex posted_mutex_{};
     std::deque<handler> posted_{};
+    size_t waiting_{};
+    size_t pass_{};
+    bool signaled_{};
 #endif
 
     // The registered descriptors (by key), protected by mutex_.
