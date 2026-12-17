@@ -480,7 +480,7 @@ BC_AUTO_TEST_CASE(tls_socket__accept__http_response__one_record)
     response.content_length(body.size());
     const auto promise = std::make_shared<std::promise<code>>();
     auto written = promise->get_future();
-    server.server->http_write(std::move(response), [=](const code& ec, size_t) NOEXCEPT
+    server.server->http_write(std::move(response), false, [=](const code& ec, size_t) NOEXCEPT
     {
         promise->set_value(ec);
     });
