@@ -51,7 +51,8 @@ bool proxy::charge(pending& write_) NOEXCEPT
 
     write_.cost = system::ceilinged_add(write_.cost, entry_size);
 
-    const auto idle = queue_.empty() && deferred_.empty();
+    // An entry is admitted regardless of cost if no other is charged.
+    const auto idle = is_zero(backlog_);
     if (!idle && system::ceilinged_add(backlog_, write_.cost) >
         maximum_backlog_)
     {
@@ -147,11 +148,13 @@ void proxy::handle_write(const code& ec, size_t bytes) NOEXCEPT
         return;
     }
 
+    // The completed write is not charged against a handler send.
+    backlog_ = system::floored_subtract(backlog_, queue_.front().cost);
+
     // Handler precedes pop so handler send does not start second write loop
     // (non-empty queue defers start to pop below).
     const auto handler = std::move(queue_.front().handler);
     handler(ec, bytes);
-    backlog_ = system::floored_subtract(backlog_, queue_.front().cost);
     queue_.pop_front();
 
     // All handlers must be invoked unless stopped, so continue despite code.
