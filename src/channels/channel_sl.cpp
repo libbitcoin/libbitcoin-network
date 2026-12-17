@@ -149,8 +149,13 @@ void channel_sl::dispatch(const http::request_ptr& request) NOEXCEPT
         return;
     }
 
-    // Registration precedes all other messages and is not repeated.
-    if ((index < registry::handshakes) == handshaked_)
+    // Registration precedes all other messages and is not repeated. A share
+    // that precedes it is dispatched, as each share is answered.
+    const auto handshake = index < registry::handshakes;
+    const auto unregistered = !handshaked_ &&
+        index == registry::index_of<submit_share>();
+
+    if (handshake == handshaked_ && !unregistered)
     {
         stop(error::protocol_violation);
         return;
