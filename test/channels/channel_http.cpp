@@ -72,6 +72,13 @@ static const std::string http_upgrade_request
     http_upgrade("Host: server.example.com\r\n")
 };
 
+// A masked text frame, of which the zero key leaves the text unchanged.
+static std::string ws_text_frame(const std::string& text) NOEXCEPT
+{
+    const auto header = ws::serialize_header(ws::opcode::text, true, text.size(), ws::mask{});
+    return system::to_string(header) + text;
+}
+
 static const std::string http_keyless_upgrade_request
 {
     "GET /chat HTTP/1.1\r\n"
@@ -230,7 +237,7 @@ struct http_loopback_fixture
         const auto accepted = http_make_promise();
         server->http_read(*buffer, *request, [=](const code&, size_t) NOEXCEPT
         {
-            accepted->set_value(socket->accept_websocket(*request));
+            accepted->set_value(socket->accept_websocket(*request, *buffer));
         });
 
         websocket_ = std::make_unique<ws::client<io::socket>>(client);
@@ -629,7 +636,7 @@ BC_FIXTURE_TEST_CASE(socket__accept_websocket__missing_key__operation_failed_bad
     server->http_read(*buffer, *request, [=](const code& ec, size_t) NOEXCEPT
     {
         read->set_value(ec);
-        accepted->set_value(socket->accept_websocket(*request));
+        accepted->set_value(socket->accept_websocket(*request, *buffer));
     });
 
     send(http_keyless_upgrade_request);
@@ -647,7 +654,7 @@ BC_FIXTURE_TEST_CASE(socket__accept_websocket__missing_key__tcp_write_success, h
     const auto accepted = http_make_promise();
     server->http_read(*buffer, *request, [=](const code&, size_t) NOEXCEPT
     {
-        accepted->set_value(socket->accept_websocket(*request));
+        accepted->set_value(socket->accept_websocket(*request, *buffer));
     });
 
     send(http_keyless_upgrade_request);
@@ -1679,6 +1686,42 @@ BC_FIXTURE_TEST_CASE(channel_http__resume__upgrade__websocket_message_dispatched
     BC_REQUIRE_EQUAL(system::json::parse(test::to_string(buffer.data())).at("b").to_number<int64_t>(), 2);
 }
 
+BC_FIXTURE_TEST_CASE(channel_http__resume__upgrade_with_frame__message_dispatched, http_channel_fixture)
+{
+    const auto message = std::make_shared<std::promise<std::string>>();
+    auto dispatched = message->get_future();
+    start([=](const channel_http::ptr&, const http::request& request) NOEXCEPT
+    {
+        message->set_value(system::json::serialize(request.body().get<json_value>().model));
+    });
+
+    send(http_upgrade_request + ws_text_frame(R"({"a":1})"));
+    const auto response = receive();
+    const auto status = dispatched.wait_for(5s);
+    BC_REQUIRE_EQUAL(response.result_int(), 101u);
+    BC_REQUIRE(status == std::future_status::ready);
+    BC_REQUIRE_EQUAL(dispatched.get(), R"({"a":1})");
+}
+
+BC_FIXTURE_TEST_CASE(channel_http__resume__upgrade_with_partial_frame__message_dispatched, http_channel_fixture)
+{
+    const auto message = std::make_shared<std::promise<std::string>>();
+    auto dispatched = message->get_future();
+    start([=](const channel_http::ptr&, const http::request& request) NOEXCEPT
+    {
+        message->set_value(system::json::serialize(request.body().get<json_value>().model));
+    });
+
+    const auto frame = ws_text_frame(R"({"a":1})");
+    send(http_upgrade_request + frame.substr(0, 3));
+    const auto response = receive();
+    send(frame.substr(3));
+    const auto status = dispatched.wait_for(5s);
+    BC_REQUIRE_EQUAL(response.result_int(), 101u);
+    BC_REQUIRE(status == std::future_status::ready);
+    BC_REQUIRE_EQUAL(dispatched.get(), R"({"a":1})");
+}
+
 BC_FIXTURE_TEST_CASE(channel_http__notify__websocket__message_sent, http_channel_fixture)
 {
     start([](const channel_http::ptr& self, const http::request&) NOEXCEPT
@@ -1792,6 +1835,14 @@ BC_FIXTURE_TEST_CASE(channel_http__resume__keyless_upgrade__operation_failed, ht
 {
     start(http_ok);
     send(http_keyless_upgrade_request);
+    BC_REQUIRE_EQUAL(receive().result_int(), 400u);
+    BC_REQUIRE_EQUAL(http_await(stopped), error::operation_failed);
+}
+
+BC_FIXTURE_TEST_CASE(channel_http__resume__upgrade_with_content__bad_request, http_channel_fixture)
+{
+    start(http_ok);
+    send(http_upgrade("Host: example.com\r\nContent-Length: 5\r\n") + "hello");
     BC_REQUIRE_EQUAL(receive().result_int(), 400u);
     BC_REQUIRE_EQUAL(http_await(stopped), error::operation_failed);
 }

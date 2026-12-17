@@ -65,6 +65,10 @@ code accept(response& out, const request_header& request,
     if (request.method() != verb::get)
         return reject(out, request, error::websocket_bad_method);
 
+    // Request content is not consumed, so it would be read as frames.
+    if (request.chunked() || !is_zero(request.content_length().value_or(zero)))
+        return reject(out, request, error::unexpected_body);
+
     const auto hosts = request.count(field::host);
     if (is_zero(hosts))
         return reject(out, request, error::no_host);

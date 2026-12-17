@@ -77,7 +77,7 @@ void socket::do_ws_write(const io::const_buffer& in, bool binary,
 
 // The response is written before the upgrade (or refusal) is returned.
 code socket::accept_websocket(const http::request& request,
-    const std::string_view& protocol) NOEXCEPT
+    http::flat_buffer& buffer, const std::string_view& protocol) NOEXCEPT
 {
     BC_ASSERT(stranded());
     BC_ASSERT(!websocket());
@@ -102,6 +102,12 @@ code socket::accept_websocket(const http::request& request,
 
     ws_reader_.emplace(maximum_, true);
     ws_input_.clear();
+
+    // The request has no content, so bytes read behind it are frames.
+    const auto frames = buffer.cdata();
+    ws_input_.append({ &frames, one });
+    buffer.clear();
+
     ws_continuing_ = false;
     ws_closing_ = false;
     websocket_.store(true);

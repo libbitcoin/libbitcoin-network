@@ -139,8 +139,9 @@ protected:
         size_t maximum_backlog) NOEXCEPT;
 
     /// Accept a websocket upgrade request, selecting the protocol if offered
-    /// (requires strand).
+    /// (requires strand). Bytes buffered behind the request are its frames.
     code accept_websocket(const http::request& request,
+        http::flat_buffer& buffer,
         const std::string_view& protocol={}) NOEXCEPT;
 
     /// Stranded event, allows timer reset.

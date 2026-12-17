@@ -175,7 +175,8 @@ void channel_http::handle_receive(const code& ec, size_t LOG_ONLY(bytes),
 
         // Accept sends 101 and switches socket to ws framing.
         // Don't dispatch upgrade request, accept and restart.
-        if (const auto code = accept_websocket(*request, subprotocol()))
+        auto& buffer = request_buffer();
+        if (const auto code = accept_websocket(*request, buffer, subprotocol()))
         {
             stop(code);
             return;
