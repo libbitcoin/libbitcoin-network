@@ -469,7 +469,7 @@ BC_AUTO_TEST_CASE(socket__body_write__websocket_multiple_chunks__single_message)
                 {
                     // The upgrade request is published, accept sends the 101.
                     upgrade_result->set_value(read_ec);
-                    switch_result->set_value(server->accept_websocket(*request));
+                    switch_result->set_value(server->accept_websocket(*request, *buffer));
                     server->body_write(std::move(*response),
                         [=](const code& write_ec, size_t) NOEXCEPT
                         {
@@ -887,7 +887,7 @@ BC_FIXTURE_TEST_CASE(socket__rpc_read__websocket_complete_message__success, acce
     const awaiter<code> read{};
     instance->http_read(*buffer, *upgrade, [=](const code& upgrade_ec, size_t) NOEXCEPT
     {
-        upgraded.set(upgrade_ec == error::upgrade ? instance->accept_websocket(*upgrade) : upgrade_ec);
+        upgraded.set(upgrade_ec == error::upgrade ? instance->accept_websocket(*upgrade, *buffer) : upgrade_ec);
         instance->rpc_read(*buffer, *request, [=](const code& read_ec, size_t) NOEXCEPT
         {
             read.set(read_ec);
@@ -920,7 +920,7 @@ BC_FIXTURE_TEST_CASE(socket__rpc_read__websocket_incomplete_message__incomplete,
     const awaiter<code> read{};
     instance->http_read(*buffer, *upgrade, [=](const code& upgrade_ec, size_t) NOEXCEPT
     {
-        upgraded.set(upgrade_ec == error::upgrade ? instance->accept_websocket(*upgrade) : upgrade_ec);
+        upgraded.set(upgrade_ec == error::upgrade ? instance->accept_websocket(*upgrade, *buffer) : upgrade_ec);
         instance->rpc_read(*buffer, *request, [=](const code& read_ec, size_t) NOEXCEPT
         {
             read.set(read_ec);
