@@ -250,10 +250,19 @@ BC_FIXTURE_TEST_CASE(channel_sl__dispatch__share_after_registration__subscriber_
     BC_REQUIRE_EQUAL(message->share_id, 83u);
 }
 
-BC_FIXTURE_TEST_CASE(channel_sl__dispatch__share_before_registration__protocol_violation, sl_channel_fixture)
+BC_FIXTURE_TEST_CASE(channel_sl__dispatch__share_before_registration__subscriber_notified, sl_channel_fixture)
 {
     upgrade();
     send(vectors::submit_share_server);
+    const auto message = await(submitted);
+    BC_REQUIRE(message);
+    BC_REQUIRE_EQUAL(message->share_id, 83u);
+}
+
+BC_FIXTURE_TEST_CASE(channel_sl__dispatch__target_before_registration__protocol_violation, sl_channel_fixture)
+{
+    upgrade();
+    send(vectors::set_target);
     BC_REQUIRE_EQUAL(await(stopped), error::protocol_violation);
 }
 
