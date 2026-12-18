@@ -310,7 +310,10 @@ void session_outbound::handle_connect(const code& ec,
             ec == error::connection_refused ||
             ec == error::operation_timeout ||
             ec == error::service_suspended ||
-            ec == error::socks_failure)
+            ec == error::socks_failure ||
+            ec == error::socks_net_unreachable ||
+            ec == error::socks_host_unreachable ||
+            ec == error::socks_connection_refused)
         {
             LOGV("Failed to connect outbound address, " << ec.message());
         }
