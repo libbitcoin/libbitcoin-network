@@ -84,6 +84,8 @@ protected:
 private:
     code do_accept(const config::authorities& binds,
         const socket::context& context, bool secure) NOEXCEPT;
+    code do_accept_unix(const std::vector<std::string>& paths,
+        const socket::context& context) NOEXCEPT;
 
     void handle_started(const code& ec,
         const result_handler& handler) NOEXCEPT;

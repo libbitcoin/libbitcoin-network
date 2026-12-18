@@ -199,9 +199,11 @@ public:
     native_handle_type native_handle() const NOEXCEPT;
 
     void open(const tcp& protocol, code& ec) NOEXCEPT;
+    void open_unix(code& ec) NOEXCEPT;
     void set_option(const reuse_address& option, code& ec) NOEXCEPT;
     void set_option(const v6_only& option, code& ec) NOEXCEPT;
     void bind(const endpoint& point, code& ec) NOEXCEPT;
+    void bind_unix(const std::string& path, code& ec) NOEXCEPT;
 
     /// Listen with the maximum backlog of the system.
     void listen(code& ec) NOEXCEPT;
@@ -221,6 +223,7 @@ public:
 private:
     executor executor_;
     std::shared_ptr<detail::descriptor> descriptor_;
+    std::string unix_path_{};
 };
 
 /// Not thread safe. Resolves host names (on a context thread).

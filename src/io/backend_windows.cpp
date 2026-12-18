@@ -214,6 +214,12 @@ bool backend::open(const descriptor_ptr& descriptor, bool v6, bool datagram,
     return true;
 }
 
+bool backend::open_unix(const descriptor_ptr&, int& native) NOEXCEPT
+{
+    native = WSAEOPNOTSUPP;
+    return false;
+}
+
 bool backend::adopt(const descriptor_ptr& descriptor, native_socket socket,
     bool v6, int& native) NOEXCEPT
 {
