@@ -57,8 +57,8 @@ constexpr size_t max_reject_message = max_uint16;
 /// This is arbitrary, useful as an address pool and block announce guard.
 constexpr size_t maximum_advertisement = 10;
 
-/// Limit given 10 and max supported height chain (stop hash excluded).
-constexpr size_t max_locator = 10_size + system::floored_log2(max_size_t);
+/// bitcoind MAX_LOCATOR_SZ (stop hash excluded).
+constexpr size_t max_locator = 101;
 
 // bip125 signals replace-by-fee via a sequence below 0xfffffffe.
 constexpr auto bip125_sequence = 0xfffffffd_u32;

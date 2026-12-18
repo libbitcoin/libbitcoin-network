@@ -70,6 +70,19 @@ BC_AUTO_TEST_CASE(get_blocks__heights__ten__contiguous)
     BC_REQUIRE_EQUAL(get_blocks::heights(10), expected);
 }
 
+BC_AUTO_TEST_CASE(get_blocks__heights__twelve__contiguous)
+{
+    const get_blocks::indexes expected{ 12, 11, 10, 9, 8, 7, 6, 5, 4, 3, 2, 1, 0 };
+    BC_REQUIRE_EQUAL(get_blocks::heights(12), expected);
+}
+
+BC_AUTO_TEST_CASE(get_blocks__heights__fifteen__doubles_after_twelve)
+{
+    const get_blocks::indexes expected{ 15, 14, 13, 12, 11, 10, 9, 8, 7, 6, 5, 4, 2, 0 };
+    BC_REQUIRE_EQUAL(get_blocks::heights(15), expected);
+    BC_REQUIRE_EQUAL(get_blocks::locator_size(15), expected.size());
+}
+
 BC_AUTO_TEST_CASE(get_blocks__heights__one_million__locator_size)
 {
     const auto heights = get_blocks::heights(1'000'000);

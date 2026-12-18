@@ -71,6 +71,23 @@ BC_AUTO_TEST_CASE(get_headers__heights__ten__contiguous)
     BC_REQUIRE_EQUAL(get_headers::heights(10), expected);
 }
 
+BC_AUTO_TEST_CASE(get_headers__deserialize1__maximum_locator__expected)
+{
+    // Protocol version, count, maximum locator hashes, stop hash.
+    system::data_chunk data(4 + 1 + (101 + 1) * system::hash_size, 0x00);
+    data.at(4) = 101;
+    const auto message = get_headers::deserialize(level::bip155, data);
+    BC_REQUIRE(message);
+    BC_REQUIRE_EQUAL(message->start_hashes.size(), 101u);
+}
+
+BC_AUTO_TEST_CASE(get_headers__deserialize1__maximum_plus_one_locator__nullptr)
+{
+    system::data_chunk data(4 + 1 + (102 + 1) * system::hash_size, 0x00);
+    data.at(4) = 102;
+    BC_REQUIRE(!get_headers::deserialize(level::bip155, data));
+}
+
 BC_AUTO_TEST_CASE(get_headers__heights__one_million__locator_size)
 {
     const auto heights = get_headers::heights(1'000'000);
