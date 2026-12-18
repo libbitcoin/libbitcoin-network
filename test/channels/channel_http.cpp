@@ -1112,6 +1112,12 @@ struct http_channel_fixture
                 if (!ec) respond(self, *request);
             });
 
+            self->subscribe<method::head>([=](const code& ec,
+                const method::head::cptr& request) NOEXCEPT
+            {
+                if (!ec) respond(self, *request);
+            });
+
             self->subscribe<method::post>([=](const code& ec,
                 const method::post::cptr& request) NOEXCEPT
             {
@@ -1561,6 +1567,47 @@ BC_FIXTURE_TEST_CASE(channel_http__resume__downgraded_empty_batch__invalid_reque
     BC_REQUIRE(fault.at("id").is_null());
     BC_REQUIRE_EQUAL(fault.at("error").at("code").to_number<int64_t>(), rpc::reserved::invalid_request);
     BC_REQUIRE_EQUAL(http_await(stopped), error::jsonrpc_batch_empty);
+}
+
+BC_FIXTURE_TEST_CASE(channel_http__send__head_then_get__body_of_get_only, rpc_body_channel_fixture)
+{
+    start([](const channel_http::ptr& self, const http::request& request) NOEXCEPT
+    {
+        auto out = json_response({ { "b", 2 } });
+        out.keep_alive(request.keep_alive());
+        out.prepare_payload();
+        self->send(std::move(out), [](const code&) NOEXCEPT {});
+    });
+
+    send("HEAD /index HTTP/1.1\r\nHost: example.com\r\n\r\n");
+    send("GET /index HTTP/1.1\r\nHost: example.com\r\nConnection: close\r\n\r\n");
+    const std::string head{ "HTTP/1.1 200 OK\r\nTransfer-Encoding: chunked\r\n\r\n" };
+    const std::string get{ "HTTP/1.1 200 OK\r\nConnection: close\r\nTransfer-Encoding: chunked\r\n\r\n" };
+    BC_REQUIRE_EQUAL(receive_all(), head + get + "7\r\n{\"b\":2}\r\n0\r\n\r\n");
+}
+
+BC_FIXTURE_TEST_CASE(channel_http__send__head_coded_with_length__chunked_header_only, rpc_body_channel_fixture)
+{
+    start([](const channel_http::ptr& self, const http::request&) NOEXCEPT
+    {
+        auto out = json_response({ { "b", 2 } });
+        out.set(field::content_encoding, "gzip");
+        out.content_length(7);
+        out.keep_alive(false);
+        self->send(std::move(out), [](const code&) NOEXCEPT {});
+    });
+
+    send("HEAD /index HTTP/1.1\r\nHost: example.com\r\n\r\n");
+    BC_REQUIRE_EQUAL(receive_all(), "HTTP/1.1 200 OK\r\nContent-Encoding: gzip\r\nConnection: close\r\nTransfer-Encoding: chunked\r\n\r\n");
+}
+
+BC_FIXTURE_TEST_CASE(channel_http__send__head_batch__bad_stream_and_nothing_sent, rpc_body_channel_fixture)
+{
+    start(http_ok);
+    const std::string batch{ R"([{"jsonrpc":"2.0","id":5,"params":[]},{"jsonrpc":"2.0","id":6,"params":[]}])" };
+    send("HEAD / HTTP/1.1\r\nHost: example.com\r\nContent-Type: application/json\r\nContent-Length: " + std::to_string(batch.size()) + "\r\n\r\n" + batch);
+    BC_REQUIRE_EQUAL(http_await(stopped), error::bad_stream);
+    BC_REQUIRE(receive_all().empty());
 }
 
 BC_FIXTURE_TEST_CASE(channel_http__stop__reading__stopped_with_code, http_channel_fixture)
