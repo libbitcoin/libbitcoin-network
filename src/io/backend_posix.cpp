@@ -80,10 +80,10 @@ backend::backend(detail::scheduler& scheduler) NOEXCEPT
         reinterpret_cast<void*>(interrupter_key));
     ::kevent(handle_, &event, 1, nullptr, 0, nullptr);
 #else
-    interrupter_ = ::eventfd(0, EFD_CLOEXEC | EFD_NONBLOCK | EFD_SEMAPHORE);
+    interrupter_ = ::eventfd(0, EFD_CLOEXEC | EFD_NONBLOCK);
     handle_ = ::epoll_create1(EPOLL_CLOEXEC);
     epoll_event event{};
-    event.events = EPOLLIN;
+    event.events = EPOLLIN | EPOLLET;
     event.data.u64 = interrupter_key;
     ::epoll_ctl(handle_, EPOLL_CTL_ADD, interrupter_, &event);
 #endif
@@ -103,10 +103,11 @@ backend::~backend() NOEXCEPT
 // Wait.
 // ----------------------------------------------------------------------------
 
+#if defined(HAVE_KQUEUE)
+
 bool backend::wait(const timeout& duration,
     std::vector<handler>& out) NOEXCEPT
 {
-#if defined(HAVE_KQUEUE)
     timespec time{};
     if (duration.has_value())
     {
@@ -122,9 +123,62 @@ bool backend::wait(const timeout& duration,
     const auto count = ::kevent(handle_, nullptr, 0, events.data(),
         possible_narrow_sign_cast<int>(events.size()),
         duration.has_value() ? &time : nullptr);
+
+    auto interrupted = is_zero(count);
+    for (auto index = 0; index < count; ++index)
+    {
+        const auto& event = events.at(index);
+        const auto key = reinterpret_cast<uint64_t>(event.udata);
+        const auto read = event.filter == EVFILT_READ;
+        const auto write = event.filter == EVFILT_WRITE;
+        if (key == interrupter_key)
+        {
+            uint8_t sink[sizeof(uint64_t)]{};
+            while (::read(interrupter_[0], sink, sizeof(sink)) > 0);
+            interrupted = true;
+            continue;
+        }
+
+        ready(key, read, write, out);
+    }
+
+    return interrupted;
+}
+
 #else
-    auto milliseconds = -1;
-    if (duration.has_value())
+
+// Posted handlers are taken first, one per call. Threads otherwise wait
+// together, one interrupted at a time while posted handlers remain.
+bool backend::wait(const timeout& duration,
+    std::vector<handler>& out) NOEXCEPT
+{
+    auto poll = false;
+    {
+        std::unique_lock lock{ posted_mutex_ };
+        if (posted_.empty())
+        {
+            ++waiting_;
+        }
+        else if (is_nonzero(pass_) || is_nonzero(waiting_))
+        {
+            const auto wake = take(out);
+            lock.unlock();
+            if (wake)
+                interrupt();
+
+            return false;
+        }
+        else
+        {
+            // Each pass over posted handlers polls once if no thread waits,
+            // so posted work cannot starve completions.
+            poll = true;
+            pass_ = posted_.size();
+        }
+    }
+
+    auto milliseconds = poll ? 0 : -1;
+    if (!poll && duration.has_value())
     {
         const auto value = std::chrono::ceil<std::chrono::milliseconds>(
             duration.value()).count();
@@ -136,66 +190,45 @@ bool backend::wait(const timeout& duration,
     std::array<epoll_event, max_events> events{};
     const auto count = ::epoll_wait(handle_, events.data(),
         possible_narrow_sign_cast<int>(events.size()), milliseconds);
-#endif
 
-    auto interrupted = is_zero(count);
+    auto drained = false;
     for (auto index = 0; index < count; ++index)
     {
         const auto& event = events.at(index);
-
-#if defined(HAVE_KQUEUE)
-        const auto key = reinterpret_cast<uint64_t>(event.udata);
-        const auto read = event.filter == EVFILT_READ;
-        const auto write = event.filter == EVFILT_WRITE;
-#else
         const auto key = event.data.u64;
+        if (key == interrupter_key)
+        {
+            // Failed read is interrupt taken by another thread.
+            uint64_t units{};
+            drained = ::read(interrupter_, &units, sizeof(units)) ==
+                sizeof(units);
+
+            continue;
+        }
+
         const auto flags = event.events;
         const auto failed = is_nonzero(flags & (EPOLLERR | EPOLLHUP));
         const auto read = failed || is_nonzero(flags & (EPOLLIN | EPOLLRDHUP));
         const auto write = failed || is_nonzero(flags & EPOLLOUT);
-#endif
-
-        if (key == interrupter_key)
-        {
-#if defined(HAVE_KQUEUE)
-            uint8_t sink[sizeof(uint64_t)]{};
-            while (::read(interrupter_[0], sink, sizeof(sink)) > 0);
-            interrupted = true;
-#else
-            // Each unit is posted handler, or interrupt if none queued.
-            // Failed read is unit taken by another thread.
-            uint64_t unit{};
-            if (::read(interrupter_, &unit, sizeof(unit)) == sizeof(unit))
-            {
-                std::unique_lock lock{ posted_mutex_ };
-                if (posted_.empty())
-                {
-                    interrupted = true;
-                }
-                else
-                {
-                    out.push_back(std::move(posted_.front()));
-                    posted_.pop_front();
-                }
-            }
-#endif
-            continue;
-        }
-
-        descriptor_ptr descriptor{};
-        {
-            std::unique_lock lock{ mutex_ };
-            const auto it = descriptors_.find(key);
-            if (it != descriptors_.end())
-                descriptor = it->second.lock();
-        }
-
-        if (descriptor)
-            ready(descriptor, read, write, out);
+        ready(key, read, write, out);
     }
 
-    return interrupted;
+    std::unique_lock lock{ posted_mutex_ };
+    if (!poll)
+        --waiting_;
+
+    if (drained)
+        signaled_ = false;
+
+    const auto wake = out.empty() ? take(out) : signal();
+    lock.unlock();
+    if (wake)
+        interrupt();
+
+    return drained || (!poll && is_zero(count));
 }
+
+#endif
 
 void backend::interrupt() NOEXCEPT
 {
@@ -213,12 +246,15 @@ void backend::interrupt() NOEXCEPT
 
 void backend::post(handler&& work) NOEXCEPT
 {
+    auto wake = false;
     {
         std::unique_lock lock{ posted_mutex_ };
         posted_.push_back(std::move(work));
+        wake = signal();
     }
 
-    interrupt();
+    if (wake)
+        interrupt();
 }
 
 bool backend::drain() NOEXCEPT
@@ -227,11 +263,36 @@ bool backend::drain() NOEXCEPT
     {
         std::unique_lock lock{ posted_mutex_ };
         drained.swap(posted_);
+        pass_ = zero;
     }
 
-    uint64_t unit{};
-    while (::read(interrupter_, &unit, sizeof(unit)) == sizeof(unit));
     return !drained.empty();
+}
+
+// private
+// Take first posted handler, if any (true if caller must interrupt).
+bool backend::take(std::vector<handler>& out) NOEXCEPT
+{
+    if (posted_.empty())
+        return false;
+
+    out.push_back(std::move(posted_.front()));
+    posted_.pop_front();
+    if (is_nonzero(pass_))
+        --pass_;
+
+    return signal();
+}
+
+// private
+// True if caller must interrupt waiting thread for posted handlers.
+bool backend::signal() NOEXCEPT
+{
+    if (signaled_ || posted_.empty() || is_zero(waiting_))
+        return false;
+
+    signaled_ = true;
+    return true;
 }
 
 #endif
@@ -554,9 +615,20 @@ bool backend::perform(operation* op) NOEXCEPT
 }
 
 // private
-void backend::ready(const descriptor_ptr& descriptor, bool read, bool write,
+void backend::ready(uint64_t key, bool read, bool write,
     std::vector<handler>& out) NOEXCEPT
 {
+    descriptor_ptr descriptor{};
+    {
+        std::unique_lock lock{ mutex_ };
+        const auto it = descriptors_.find(key);
+        if (it != descriptors_.end())
+            descriptor = it->second.lock();
+    }
+
+    if (!descriptor)
+        return;
+
     std::unique_lock lock{ descriptor->mutex };
     const auto perform_queue = [&](std::deque<operation*>& queue) NOEXCEPT
     {

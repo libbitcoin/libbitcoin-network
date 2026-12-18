@@ -235,6 +235,7 @@ size_t scheduler::run() NOEXCEPT
 
             lock.lock();
             --waiting_backend_;
+            waking_ = false;
             if (timed && deadline_ == deadline)
                 timed_ = false;
 
@@ -249,8 +250,8 @@ size_t scheduler::run() NOEXCEPT
                 backend_->interrupt();
 
             // The sole backend waiter runs the queue, so another takes over.
-            if (!queue_.empty() && is_nonzero(waiting_))
-                condition_.notify_one();
+            if (!queue_.empty())
+                wake();
 
             continue;
         }
@@ -258,6 +259,7 @@ size_t scheduler::run() NOEXCEPT
         ++waiting_;
         condition_.wait(lock);
         --waiting_;
+        waking_ = false;
     }
 
     return count;
@@ -330,13 +332,21 @@ void scheduler::enqueue(handler&& handler) NOEXCEPT
 }
 
 // private
+// At most one wake is pending, as the woken thread wakes the next.
 void scheduler::wake() NOEXCEPT
 {
 #if defined(HAVE_KQUEUE)
+    if (waking_)
+        return;
+
     if (is_nonzero(waiting_))
         condition_.notify_one();
     else if (is_nonzero(waiting_backend_))
         backend_->interrupt();
+    else
+        return;
+
+    waking_ = true;
 #endif
 }
 
