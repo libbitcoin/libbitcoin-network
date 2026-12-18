@@ -69,7 +69,7 @@ headers headers::deserialize(uint32_t version, reader& source) NOEXCEPT
     chain::header_cptrs header_ptrs{};
     header_ptrs.reserve(size);
 
-    for (size_t header = 0; header < size; ++header)
+    for (size_t header = 0; header < size && source; ++header)
     {
         header_ptrs.push_back(to_shared<chain::header>(source));
         if (source.read_byte() != trail)
