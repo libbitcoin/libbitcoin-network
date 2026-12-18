@@ -123,6 +123,26 @@ BC_AUTO_TEST_CASE(alert__deserialize1__truncated_payload__nullptr)
     BC_REQUIRE(!alert::deserialize(level::minimum_protocol, data));
 }
 
+BC_AUTO_TEST_CASE(alert__deserialize1__under_consumed_payload__skipped)
+{
+    // The declared payload is one byte longer than the item.
+    const auto data = system::base16_chunk(
+        "74"
+        "010000003766404f00000000b305434f00000000f2030000f10300000010270000"
+        "48ee00000064000000004653656520626974636f696e2e6f72672f66656232302069"
+        "6620796f7520686176652074726f75626c6520636f6e6e656374696e672061667465"
+        "7220323020466562727561727900"
+        "ff"
+        "47"
+        "30450221008389df45f0703f39ec8c1cc42c13"
+        "810ffcae14995bb648340219e353b63b53eb022009ec65e1c1aaeec1fd334c6b684b"
+        "de2b3f573060d5b70c3a46723326e4e8a4f1");
+    const auto message = alert::deserialize(level::minimum_protocol, data);
+    BC_REQUIRE(message);
+    BC_REQUIRE_EQUAL(message->payload.id, 1010u);
+    BC_REQUIRE_EQUAL(message->signature.size(), 0x47u);
+}
+
 BC_AUTO_TEST_CASE(alert__serialize1__round_trip__expected)
 {
     const auto message = alert::deserialize(level::minimum_protocol, sample);
