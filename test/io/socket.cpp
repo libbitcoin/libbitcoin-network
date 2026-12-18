@@ -301,6 +301,20 @@ BC_FIXTURE_TEST_CASE(io_socket__async_read_some__empty_buffer__success_zero, loo
     BC_REQUIRE_EQUAL(read_size, 0u);
 }
 
+BC_AUTO_TEST_CASE(io_socket__async_read_some__completion_unrun_at_shutdown__handler_released)
+{
+    std::weak_ptr<bool> released{};
+    {
+        loopback_fixture fixture{};
+        fixture.connect();
+        const auto captured = std::make_shared<bool>();
+        released = captured;
+        fixture.server.async_read_some(io::mutable_buffer{}, [captured](const code&, size_t) NOEXCEPT {});
+    }
+
+    BC_REQUIRE(released.expired());
+}
+
 BC_FIXTURE_TEST_CASE(io_socket__async_read_some__closed_socket__bad_stream, loopback_fixture)
 {
     data_chunk buffer(10);
