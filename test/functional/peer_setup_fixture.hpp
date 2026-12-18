@@ -57,6 +57,33 @@ private:
     network::acceptor::ptr acceptor_{};
 };
 
+// An inbound session that requires the node_network service of peers.
+class network_required_session
+  : public session_inbound
+{
+public:
+    using session_inbound::session_inbound;
+
+    uint64_t services_required() const NOEXCEPT override
+    {
+        return messages::peer::service::node_network;
+    }
+};
+
+// A net of which inbound sessions require the node_network service.
+class network_required_net
+  : public net
+{
+public:
+    using net::net;
+
+protected:
+    session_inbound::ptr attach_inbound_session() NOEXCEPT override
+    {
+        return attach<network_required_session>(*this);
+    }
+};
+
 // Runs real net instance accepting on loopback, with test as remote peer
 // over raw blocking socket (framing via peer messages).
 struct peer_setup_fixture

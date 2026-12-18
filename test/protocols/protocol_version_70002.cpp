@@ -19,17 +19,18 @@
 #include "../test.hpp"
 #include "../functional/peer_setup_fixture.hpp"
 
+template <typename Net = net>
 struct protocol_version_70002_setup_fixture
-  : peer_net_setup_fixture<>
+  : peer_net_setup_fixture<Net>
 {
     protocol_version_70002_setup_fixture()
     {
-        settings_.protocol_maximum = messages::peer::level::bip61;
-        settings_.enable_reject = true;
+        this->settings_.protocol_maximum = messages::peer::level::bip61;
+        this->settings_.enable_reject = true;
     }
 };
 
-BC_FIXTURE_TEST_SUITE(protocol_version_70002_tests, protocol_version_70002_setup_fixture)
+BC_FIXTURE_TEST_SUITE(protocol_version_70002_tests, protocol_version_70002_setup_fixture<>)
 
 using namespace network::messages::peer;
 
@@ -75,6 +76,21 @@ BC_AUTO_TEST_CASE(protocol_version_70002__receive_version__below_minimum__droppe
     BC_REQUIRE(open());
     send_version(level::bip37, service::node_none, network::unix_time());
     BC_REQUIRE(dropped());
+}
+
+BC_AUTO_TEST_CASE(protocol_version_70002__receive_version__below_minimum__obsolete_reject)
+{
+    settings_.protocol_minimum = level::bip61;
+    BC_REQUIRE(open());
+    send_version(level::bip37, service::node_none, network::unix_time());
+    BC_REQUIRE(receive<reject>(level::bip61)->code == reject::reason_code::obsolete);
+}
+
+BC_FIXTURE_TEST_CASE(protocol_version_70002__receive_version__insufficient_services__nonstandard_reject, protocol_version_70002_setup_fixture<network_required_net>)
+{
+    BC_REQUIRE(open());
+    send_version(level::bip61, service::node_none, network::unix_time());
+    BC_REQUIRE(receive<reject>(level::bip61)->code == reject::reason_code::nonstandard);
 }
 
 BC_AUTO_TEST_CASE(protocol_version_70002__receive_version__reject_disabled_below_minimum__dropped)
