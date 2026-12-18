@@ -50,9 +50,15 @@ alert alert::deserialize(uint32_t version, reader& source) NOEXCEPT
         source.invalidate();
 
     // Stream limit is relative to current position.
-    source.set_limit(source.read_size(chain::max_block_size));
+    const auto size = source.read_size(chain::max_block_size);
+    const auto start = source.get_read_position();
+    source.set_limit(size);
     auto item = alert_item::deserialize(level::minimum_protocol, source);
     source.set_limit();
+
+    // The item may not consume all of its declared size.
+    const auto read = source.get_read_position() - start;
+    source.skip_bytes(floored_subtract(size, read));
 
     return
     {
