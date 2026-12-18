@@ -96,6 +96,10 @@ void protocol_version_70002::rejection(const code& ec) NOEXCEPT
     {
         SEND(rejected(obsolete), handle_send, _1);
     }
+    else if (ec == error::peer_insufficient_services)
+    {
+        SEND(rejected(nonstandard), handle_send, _1);
+    }
     else if (ec == error::peer_unsupported)
     {
         SEND(rejected(undefined, "services"), handle_send, _1);
