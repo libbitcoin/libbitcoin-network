@@ -32,6 +32,9 @@ using namespace messages::peer;
 // Default (zero) threads is capped at this many hardware threads.
 constexpr auto maximum_default_threads = 32_size;
 
+// Prefix of each certificate in a pem file.
+constexpr std::string_view certificate_prefix{ "-----BEGIN CERTIFICATE-----" };
+
 static bool read_text(std::string& out,
     const std::filesystem::path& file) NOEXCEPT
 {
@@ -318,8 +321,16 @@ code settings::tls_server::initialize_context() NOEXCEPT
             !ec && it != end; it.increment(ec))
         {
             std::error_code ignore{};
-            if (it->is_regular_file(ignore) && read_text(text, it->path()))
-                context->add_anchors(text);
+            if (!it->is_regular_file(ignore))
+                continue;
+
+            if (!read_text(text, it->path()))
+                return error::tls_set_add_verify;
+
+            // A file without a certificate is not an anchor.
+            if (text.find(certificate_prefix) != std::string::npos &&
+                !context->add_anchors(text))
+                return error::tls_set_add_verify;
         }
 
         if (ec)
