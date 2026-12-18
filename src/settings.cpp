@@ -318,8 +318,17 @@ code settings::tls_server::initialize_context() NOEXCEPT
             !ec && it != end; it.increment(ec))
         {
             std::error_code ignore{};
-            if (it->is_regular_file(ignore) && read_text(text, it->path()))
-                context->add_anchors(text);
+            if (!it->is_regular_file(ignore))
+                continue;
+
+            // A file without encoded blocks is not an anchor.
+            x509::pems blocks{};
+            if (!read_text(text, it->path()) ||
+                !x509::decode_pem(blocks, text))
+                return error::tls_set_add_verify;
+
+            if (!blocks.empty() && !context->add_anchors(text))
+                return error::tls_set_add_verify;
         }
 
         if (ec)
