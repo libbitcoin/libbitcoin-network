@@ -397,6 +397,22 @@ BC_AUTO_TEST_CASE(tls_socket__initialize_context__authority_directory__anchors_a
     BC_REQUIRE(instance.context->require());
 }
 
+BC_AUTO_TEST_CASE(tls_socket__initialize_context__malformed_anchor__tls_set_add_verify)
+{
+    const std::filesystem::path directory{ TEST_DIRECTORY };
+    const auto clients = directory / "clients";
+    std::filesystem::create_directories(clients);
+    write_text(clients / "bad.pem", "-----BEGIN CERTIFICATE-----\nAAAA\n-----END CERTIFICATE-----\n");
+
+    settings::tls_server instance{ "test" };
+    instance.safes = { config::authority{ "127.0.0.1:1" } };
+    instance.cert_path = directory / "server.pem";
+    instance.key_path = directory / "server.key";
+    instance.cert_auth = clients;
+    make_identity(server_secret, "server", instance.cert_path, instance.key_path);
+    BC_REQUIRE_EQUAL(instance.initialize_context(), error::tls_set_add_verify);
+}
+
 BC_AUTO_TEST_CASE(tls_socket__initialize_context__missing_authority_directory__tls_set_add_verify)
 {
     const std::filesystem::path directory{ TEST_DIRECTORY };
