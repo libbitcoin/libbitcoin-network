@@ -60,7 +60,8 @@ protected:
     virtual bool handle_receive_address(const code& ec,
         const messages::peer::address::cptr& address) NOEXCEPT;
     virtual void handle_save_addresses(const code& ec,
-        size_t accepted, size_t end_size, size_t start_size) NOEXCEPT;
+        size_t accepted, size_t end_size, size_t start_size,
+        bool reply) NOEXCEPT;
 
     virtual bool handle_receive_get_address(const code& ec,
         const messages::peer::get_address::cptr& message) NOEXCEPT;
@@ -71,6 +72,7 @@ private:
     ////bool sent_address_{};
     bool sent_get_address_{};
     bool received_address_{};
+    bool first_{ true };
     deadline::ptr timer_;
 };
 
