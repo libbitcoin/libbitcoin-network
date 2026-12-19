@@ -42,6 +42,11 @@ BC_AUTO_TEST_CASE(reasons__to_reason__peer_insufficient__version)
     BC_REQUIRE_EQUAL(to_reason(error::peer_insufficient), reason::version);
 }
 
+BC_AUTO_TEST_CASE(reasons__to_reason__peer_insufficient_services__version)
+{
+    BC_REQUIRE_EQUAL(to_reason(error::peer_insufficient_services), reason::version);
+}
+
 BC_AUTO_TEST_CASE(reasons__to_reason__connection_refused__connect)
 {
     BC_REQUIRE_EQUAL(to_reason(error::connection_refused), reason::connect);

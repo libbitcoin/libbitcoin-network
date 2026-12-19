@@ -329,7 +329,7 @@ bool protocol_version_106::handle_receive_version(const code& ec,
             << opposite() << "] showing (" << outbound().services() << ") "
             << user_agent);
 
-        rejection(error::peer_insufficient);
+        rejection(error::peer_insufficient_services);
         return false;
     }
 

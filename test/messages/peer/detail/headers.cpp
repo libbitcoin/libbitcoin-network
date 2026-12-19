@@ -180,6 +180,15 @@ BC_AUTO_TEST_CASE(headers__deserialize2__underflow__source_false)
     BC_REQUIRE(!source);
 }
 
+BC_AUTO_TEST_CASE(headers__deserialize2__underflow__first_header_only)
+{
+    const auto data = base16_chunk("03");
+    system::read::bytes::copy source(data);
+    const auto message = headers::deserialize(level::headers_protocol, source);
+    BC_REQUIRE(!source);
+    BC_REQUIRE_EQUAL(message.header_ptrs.size(), one);
+}
+
 BC_AUTO_TEST_CASE(headers__deserialize2__default_header__expected)
 {
     const headers expected

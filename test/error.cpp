@@ -209,6 +209,15 @@ BC_AUTO_TEST_CASE(error_t__code__peer_insufficient__true_expected_message)
     BC_REQUIRE_EQUAL(ec.message(), "peer insufficient");
 }
 
+BC_AUTO_TEST_CASE(error_t__code__peer_insufficient_services__true_expected_message)
+{
+    constexpr auto value = error::peer_insufficient_services;
+    const auto ec = code(value);
+    BC_REQUIRE(ec);
+    BC_REQUIRE(ec == value);
+    BC_REQUIRE_EQUAL(ec.message(), "peer insufficient services");
+}
+
 BC_AUTO_TEST_CASE(error_t__code__peer_timestamp__true_expected_message)
 {
     constexpr auto value = error::peer_timestamp;
