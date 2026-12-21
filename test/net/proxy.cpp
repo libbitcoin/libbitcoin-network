@@ -701,6 +701,19 @@ struct loopback_fixture
         BC_REQUIRE(!ec);
     }
 
+    // Write the text, and again from the completion handler of the write.
+    void write_twice(const std::string& text, const awaiter<code>& done)
+    {
+        const io::const_buffer out{ text.data(), text.size() };
+        io::post(channel->strand(), [=, this]() NOEXCEPT
+        {
+            channel->write1(out, [=, this](const code&, size_t) NOEXCEPT
+            {
+                channel->write1(out, complete(done));
+            });
+        });
+    }
+
     std::string receive(size_t size)
     {
         std::string text(size, '\0');
@@ -926,6 +939,24 @@ BC_FIXTURE_TEST_CASE(proxy__write_tcp__rate_limited__deferred_success, throttled
 
     BC_REQUIRE_EQUAL(receive(text.size()), text);
     BC_REQUIRE_EQUAL(written.get(), error::success);
+}
+
+BC_FIXTURE_TEST_CASE(proxy__write__within_backlog_upon_completion__both_written, loopback_fixture)
+{
+    const std::string text(600'000, 'x');
+    const awaiter<code> done{};
+    write_twice(text, done);
+    receive(two * text.size());
+    BC_REQUIRE_EQUAL(done.get(), error::success);
+}
+
+BC_FIXTURE_TEST_CASE(proxy__write__exceeds_backlog_upon_completion__both_written, loopback_fixture)
+{
+    const std::string text(1'200'000, 'x');
+    const awaiter<code> done{};
+    write_twice(text, done);
+    receive(two * text.size());
+    BC_REQUIRE_EQUAL(done.get(), error::success);
 }
 
 // rpc (tcp)
