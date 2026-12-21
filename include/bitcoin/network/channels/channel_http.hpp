@@ -68,6 +68,7 @@ public:
     }
 
     /// Serialize and write http message to client (requires strand).
+    /// The response to a HEAD request is written without its body.
     /// Completion handler always invoked on channel strand.
     void send(http::response&& response,
         result_handler&& handler) NOEXCEPT;
@@ -187,6 +188,7 @@ private:
     std::string allowed_{};
     bool reading_{};
     bool claimed_{};
+    bool head_{};
     bool timed_{};
     bool authorized_;
 };

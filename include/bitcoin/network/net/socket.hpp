@@ -250,7 +250,8 @@ public:
         count_handler&& handler) NOEXCEPT;
 
     /// Write http response to the socket, handler posted to socket strand.
-    virtual void http_write(http::response&& response,
+    /// The response to a head request is written without its body.
+    virtual void http_write(http::response&& response, bool head,
         count_handler&& handler) NOEXCEPT;
 
     /// HTTP (progressive read/write, for batched json-rpc bodies).
@@ -392,7 +393,7 @@ protected:
         const count_handler& handler) NOEXCEPT;
     void async_read_http(http::flat_buffer& buffer, http::request& request,
         const count_handler& handler) NOEXCEPT;
-    void async_write_http(http::response&& response,
+    void async_write_http(http::response&& response, bool head,
         const count_handler& handler) NOEXCEPT;
 
 private:
@@ -595,7 +596,7 @@ private:
     void do_http_read(ref<http::flat_buffer> buffer,
         const ref<http::request>& request,
         const count_handler& handler) NOEXCEPT;
-    void do_http_write(const http::response_ptr& response,
+    void do_http_write(const http::response_ptr& response, bool head,
         const count_handler& handler) NOEXCEPT;
 
     // codec

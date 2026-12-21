@@ -390,7 +390,7 @@ void proxy::queue_close(count_handler&& complete) NOEXCEPT
         pending entry
         {
             zero,
-            std::bind(&proxy::do_http_write, shared_from_this(), out),
+            std::bind(&proxy::do_http_write, shared_from_this(), out, false),
             std::move(complete)
         };
 
@@ -865,21 +865,21 @@ void proxy::handle_http_close_write(const code& ec, size_t bytes,
     do_http_body_read(request, buffer, handler);
 }
 
-void proxy::write(http::response&& response,
-    count_handler&& handler) NOEXCEPT
+void proxy::write(http::response&& response, count_handler&& handler,
+    bool head) NOEXCEPT
 {
-    write(std::move(response), std::move(handler), false);
+    write(std::move(response), std::move(handler), false, head);
 }
 
 void proxy::notify(http::response&& notification,
     count_handler&& handler) NOEXCEPT
 {
-    write(std::move(notification), std::move(handler), true);
+    write(std::move(notification), std::move(handler), true, false);
 }
 
 // private
 void proxy::write(http::response&& response, count_handler&& handler,
-    bool bounded) NOEXCEPT
+    bool bounded, bool head) NOEXCEPT
 {
     // Downgrade is json-rpc transport, so it writes as one (batch stamping for
     // response, deferral while open for notification). Binary (sl and sv2)
@@ -909,20 +909,21 @@ void proxy::write(http::response&& response, count_handler&& handler,
     const auto out = move_shared(std::move(response));
     io::dispatch(strand(),
         std::bind(&proxy::do_http_queue, shared_from_this(), out,
-            std::move(handler), bounded));
+            std::move(handler), bounded, head));
 }
 
 // private
 void proxy::do_http_queue(const http::response_ptr& response,
-    const count_handler& handler, bool bounded) NOEXCEPT
+    const count_handler& handler, bool bounded, bool head) NOEXCEPT
 {
     BC_ASSERT(stranded());
 
     // Stamp an http batch part with current batch state (ws does not batch).
+    // The content of a head request is not defined, so its batch is refused.
     auto& body = response->body();
     if (batched_ && !socket_->websocket())
     {
-        if (!body.contains<rpc::response>())
+        if (head || !body.contains<rpc::response>())
         {
             handler(error::bad_stream, zero);
             return;
@@ -951,7 +952,7 @@ void proxy::do_http_queue(const http::response_ptr& response,
     pending entry
     {
         to_cost(response->body()),
-        std::bind(&proxy::do_http_write, shared_from_this(), response),
+        std::bind(&proxy::do_http_write, shared_from_this(), response, head),
         handler
     };
 
@@ -976,7 +977,8 @@ void proxy::handle_http_header_write(const code& ec, size_t bytes,
 }
 
 // private
-void proxy::do_http_write(const http::response_ptr& response) NOEXCEPT
+void proxy::do_http_write(const http::response_ptr& response,
+    bool head) NOEXCEPT
 {
     BC_ASSERT(stranded());
 
@@ -1005,7 +1007,7 @@ void proxy::do_http_write(const http::response_ptr& response) NOEXCEPT
         }
     }
 
-    socket_->http_write(std::move(*response),
+    socket_->http_write(std::move(*response), head,
         metered(std::bind(&proxy::handle_write,
             shared_from_this(), _1, _2)));
 }

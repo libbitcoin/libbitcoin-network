@@ -570,7 +570,7 @@ BC_AUTO_TEST_CASE(socket__http_write__json_body__serialized_body_received)
                 [=](const code& read_ec, size_t) mutable
                 {
                     read_result->set_value(read_ec);
-                    server->http_write(std::move(*response),
+                    server->http_write(std::move(*response), false,
                         [=](const code& write_ec, size_t) NOEXCEPT
                         {
                             write_result->set_value(write_ec);
@@ -1264,7 +1264,7 @@ BC_FIXTURE_TEST_CASE(socket__hold__full_buffer__held_sent_before_serialized, acc
         {
             held.set(!ec && size == data.size() && instance->holding());
             instance->hold(false);
-            instance->http_write(std::move(*response), [=](const code& ec, size_t) NOEXCEPT
+            instance->http_write(std::move(*response), false, [=](const code& ec, size_t) NOEXCEPT
             {
                 written.set(ec);
             });

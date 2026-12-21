@@ -57,6 +57,13 @@ const_buffers CLASS::next(code& ec) NOEXCEPT
                 frame_coded();
 
             header_ = serialize_header(message_.base());
+            if (skip_)
+            {
+                state_ = state::done;
+                buffers.emplace_back(header_.data(), header_.size());
+                return buffers;
+            }
+
             writer_.init(ec);
             if (ec)
                 return {};
@@ -204,6 +211,12 @@ TEMPLATE
 bool CLASS::binary() const NOEXCEPT
 {
     return writer_.binary();
+}
+
+TEMPLATE
+void CLASS::skip(bool value) NOEXCEPT
+{
+    skip_ = value;
 }
 
 TEMPLATE

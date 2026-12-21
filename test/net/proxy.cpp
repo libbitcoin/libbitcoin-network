@@ -49,7 +49,7 @@ public:
 
     void write_http(http::response&& response, count_handler&& handler) NOEXCEPT
     {
-        proxy::write(std::move(response), std::move(handler));
+        proxy::write(std::move(response), std::move(handler), false);
     }
 
     void notify_http(http::response&& notification, count_handler&& handler) NOEXCEPT
