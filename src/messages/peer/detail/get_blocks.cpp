@@ -40,7 +40,7 @@ size_t get_blocks::locator_size(size_t top) NOEXCEPT
     auto size = zero, step = one;
 
     for (auto height = top; height > 0; height = floored_subtract(height, step))
-        if (++size > 9u)
+        if (++size > 11u)
             step = shift_left(step, one);
 
     return ++size;
@@ -59,8 +59,8 @@ get_blocks::indexes get_blocks::heights(size_t top) NOEXCEPT
     {
         heights.push_back(height);
 
-        // Push top 10 indexes then back off exponentially.
-        if (heights.size() > 9u)
+        // Push top 12 indexes then back off exponentially.
+        if (heights.size() > 11u)
             step = shift_left(step, one);
     }
 

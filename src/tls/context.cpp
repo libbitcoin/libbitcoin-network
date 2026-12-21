@@ -97,6 +97,7 @@ bool context::set_key(const std::string& text,
     auto previous = key_;
     auto previous384 = key384_;
     const auto previous_curve = curve_;
+    const auto previous_has_key = has_key_;
     key_ = value;
     key384_ = value384;
     curve_ = is256 ? x509::curve::secp256r1 : x509::curve::secp384r1;
@@ -108,7 +109,7 @@ bool context::set_key(const std::string& text,
         key_ = previous;
         key384_ = previous384;
         curve_ = previous_curve;
-        has_key_ = false;
+        has_key_ = previous_has_key;
     }
 
     wipe(value);

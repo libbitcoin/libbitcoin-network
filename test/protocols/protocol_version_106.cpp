@@ -19,31 +19,6 @@
 #include "../test.hpp"
 #include "../functional/peer_setup_fixture.hpp"
 
-class network_required_session
-  : public session_inbound
-{
-public:
-    using session_inbound::session_inbound;
-
-    uint64_t services_required() const NOEXCEPT override
-    {
-        return messages::peer::service::node_network;
-    }
-};
-
-class network_required_net
-  : public net
-{
-public:
-    using net::net;
-
-protected:
-    session_inbound::ptr attach_inbound_session() NOEXCEPT override
-    {
-        return attach<network_required_session>(*this);
-    }
-};
-
 BC_FIXTURE_TEST_SUITE(protocol_version_106_tests, peer_net_setup_fixture<>)
 
 using namespace network::messages::peer;

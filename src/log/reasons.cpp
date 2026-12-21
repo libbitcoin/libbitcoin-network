@@ -75,6 +75,7 @@ static reason to_network_reason(error::error_t value) NOEXCEPT
             return reason::protocol_violation;
         case error::peer_unsupported:
         case error::peer_insufficient:
+        case error::peer_insufficient_services:
         case error::peer_timestamp:
             return reason::version;
         case error::connect_failed:

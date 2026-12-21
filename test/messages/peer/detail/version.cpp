@@ -63,6 +63,31 @@ BC_AUTO_TEST_CASE(version__size__default_bip37_version__expected)
     BC_REQUIRE_EQUAL(version{}.size(level::maximum_protocol), expected);
 }
 
+// user agent
+
+BC_AUTO_TEST_CASE(version__deserialize__maximum_user_agent__expected)
+{
+    version instance{};
+    instance.value = level::bip37;
+    instance.user_agent = std::string(256, 'a');
+    data_chunk data(instance.size(level::bip37));
+    BC_REQUIRE(instance.serialize(level::bip37, data));
+
+    const auto message = version::deserialize(level::bip37, data);
+    BC_REQUIRE(message);
+    BC_REQUIRE_EQUAL(message->user_agent, instance.user_agent);
+}
+
+BC_AUTO_TEST_CASE(version__deserialize__excess_user_agent__nullptr)
+{
+    version instance{};
+    instance.value = level::bip37;
+    instance.user_agent = std::string(257, 'a');
+    data_chunk data(instance.size(level::bip37));
+    BC_REQUIRE(instance.serialize(level::bip37, data));
+    BC_REQUIRE(!version::deserialize(level::bip37, data));
+}
+
 // relay
 
 BC_AUTO_TEST_CASE(version__deserialize__pre_bip37__relay_true)
