@@ -304,17 +304,19 @@ void protocol_http::send_forbidden(const request& request) NOEXCEPT
     SEND(std::move(out), handle_complete, _1, error::forbidden);
 }
 
-// Closes channel.
+// Closes channel, except a websocket, of which each message is a request.
 void protocol_http::send_bad_request(const request& request) NOEXCEPT
 {
     BC_ASSERT(stranded());
+    const auto keep = websocket();
+    const auto reason = keep ? error::success : error::bad_request;
     const auto code = status::bad_request;
     const auto media = to_media_type(request[field::accept]);
     response out{ code, request.version() };
-    add_common_headers(out, request, true);
+    add_common_headers(out, request, !keep);
     out.body() = string_status(code, out.reason(), media);
     out.prepare_payload();
-    SEND(std::move(out), handle_complete, _1, error::bad_request);
+    SEND(std::move(out), handle_complete, _1, reason);
 }
 
 // Closes channel.
