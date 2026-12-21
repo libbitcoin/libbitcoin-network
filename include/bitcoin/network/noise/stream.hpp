@@ -129,6 +129,7 @@ private:
     cipher::certificate certificate_{};
     system::data_chunk input_{};
     system::data_chunk received_{};
+    size_t remaining_{};
     size_t offset_{};
     system::data_chunk plaintext_{};
     system::data_chunk pending_{};

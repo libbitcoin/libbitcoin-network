@@ -245,6 +245,35 @@ BC_FIXTURE_TEST_CASE(noise_stream__read__tampered_heading__protocol_violation, n
     BC_REQUIRE_EQUAL(read_ec, error::protocol_violation);
 }
 
+BC_FIXTURE_TEST_CASE(noise_stream__read__heading_without_payload__heading, noise_stream_fixture)
+{
+    cipher client{};
+    cipher::act1 act1{};
+    cipher::act2 act2{};
+    cipher::key key{};
+    cipher::certificate proof{};
+    const data_chunk heading{ 0x00, 0x00, 0x01, 0xff, 0xff, 0xff };
+    data_chunk sealed(cipher::sealed_heading_size);
+    code ignore{};
+    code responded{ error::would_block };
+    code read_ec{};
+    client.initiate(act1);
+    test::write(initiator->next_layer(), io::buffer(act1));
+    responder->async_handshake([&](const code& ec) NOEXCEPT { responded = ec; });
+    run();
+    io::read(initiator->next_layer(), io::buffer(act2), ignore);
+    const auto completed = client.complete(key, proof, act2);
+    const auto encrypted = client.encrypt(sealed, heading);
+    test::write(initiator->next_layer(), io::buffer(sealed));
+    initiator->next_layer().close(ignore);
+    const auto actual = read(*responder, cipher::heading_size, read_ec);
+    BC_REQUIRE(!responded);
+    BC_REQUIRE(completed);
+    BC_REQUIRE(encrypted);
+    BC_REQUIRE(!read_ec);
+    BC_REQUIRE_EQUAL(actual, heading);
+}
+
 BC_FIXTURE_TEST_CASE(noise_stream__handshake__detected_prefix__initiator_completes, noise_stream_fixture)
 {
     cipher client{};
