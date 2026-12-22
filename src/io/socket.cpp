@@ -20,6 +20,7 @@
 
 #include <atomic>
 #include <cstddef>
+#include <filesystem>
 #include <bitcoin/network/define.hpp>
 #include "backend.hpp"
 #include "native.hpp"
@@ -727,6 +728,12 @@ void acceptor::bind_unix(const std::string& path, code& ec) NOEXCEPT
         return;
     }
 
+    if (descriptor_->bound)
+    {
+        ec = system::error::invalid_argument;
+        return;
+    }
+
     if (path.empty())
     {
         ec = system::error::invalid_argument;
@@ -785,7 +792,16 @@ void acceptor::bind_unix(const std::string& path, code& ec) NOEXCEPT
                 close_socket(probe);
 
                 if (probe_err == ECONNREFUSED)
-                    ::unlink(path.c_str());
+                {
+                    struct stat cur_st{};
+                    if (is_zero(::lstat(path.c_str(), &cur_st)) &&
+                        S_ISSOCK(cur_st.st_mode) &&
+                        cur_st.st_dev == st.st_dev &&
+                        cur_st.st_ino == st.st_ino)
+                    {
+                        ::unlink(path.c_str());
+                    }
+                }
             }
         }
     }
@@ -799,7 +815,20 @@ void acceptor::bind_unix(const std::string& path, code& ec) NOEXCEPT
 
     descriptor_->bound = true;
     if (!abstract)
-        unix_path_ = path;
+    {
+        std::error_code fs_ec{};
+        const auto abs_path = std::filesystem::absolute(path, fs_ec);
+        unix_path_ = fs_ec ? path : abs_path.string();
+
+        struct stat bound_st{};
+        if (is_zero(::lstat(unix_path_.c_str(), &bound_st)) &&
+            S_ISSOCK(bound_st.st_mode))
+        {
+            unix_dev_ = static_cast<uint64_t>(bound_st.st_dev);
+            unix_ino_ = static_cast<uint64_t>(bound_st.st_ino);
+            has_unix_id_ = true;
+        }
+    }
 
     ec = error::success;
 #endif
@@ -813,16 +842,29 @@ void acceptor::listen(code& ec) NOEXCEPT
 
 void acceptor::close(code& ec) NOEXCEPT
 {
-    if (is_open())
-        backend_of(executor_).close(*descriptor_);
-
 #if !defined(HAVE_WINDOWS)
     if (!unix_path_.empty())
     {
-        ::unlink(unix_path_.c_str());
+        if (has_unix_id_)
+        {
+            struct stat st{};
+            if (is_zero(::lstat(unix_path_.c_str(), &st)) &&
+                S_ISSOCK(st.st_mode) &&
+                static_cast<uint64_t>(st.st_dev) == unix_dev_ &&
+                static_cast<uint64_t>(st.st_ino) == unix_ino_)
+            {
+                ::unlink(unix_path_.c_str());
+            }
+        }
         unix_path_.clear();
+        unix_dev_ = 0;
+        unix_ino_ = 0;
+        has_unix_id_ = false;
     }
 #endif
+
+    if (is_open())
+        backend_of(executor_).close(*descriptor_);
 
     ec = error::success;
 }

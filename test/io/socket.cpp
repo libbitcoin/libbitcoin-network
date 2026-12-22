@@ -534,9 +534,12 @@ BC_AUTO_TEST_CASE(io_resolver__cancel__operation_canceled)
 
 static std::string unique_unix_path(const char* tag)
 {
-    const auto dir = std::filesystem::temp_directory_path();
-    return (dir / ("bc-net-" + std::string(tag) + "-" +
-        std::to_string(::getpid()) + ".sock")).string();
+    const auto name = "bc-net-" + std::string(tag) + "-" +
+        std::to_string(::getpid()) + ".sock";
+    auto candidate = (std::filesystem::temp_directory_path() / name).string();
+    if (candidate.size() >= sizeof(sockaddr_un::sun_path))
+        candidate = (std::filesystem::path("/tmp") / name).string();
+    return candidate;
 }
 
 static int connect_unix(const std::string& path)
@@ -552,6 +555,11 @@ static int connect_unix(const std::string& path)
     if (!path.empty() && path.front() == '@')
     {
         const auto name = path.substr(1);
+        if (name.empty() || name.size() > sizeof(addr.sun_path) - 1)
+        {
+            ::close(fd);
+            return -1;
+        }
         addr.sun_path[0] = '\0';
         std::copy(name.begin(), name.end(), addr.sun_path + 1);
         len = static_cast<socklen_t>(
@@ -559,6 +567,11 @@ static int connect_unix(const std::string& path)
     }
     else
     {
+        if (path.empty() || path.size() >= sizeof(addr.sun_path))
+        {
+            ::close(fd);
+            return -1;
+        }
         std::copy(path.begin(), path.end(), addr.sun_path);
         addr.sun_path[path.size()] = '\0';
         len = static_cast<socklen_t>(
@@ -657,6 +670,7 @@ BC_AUTO_TEST_CASE(io_acceptor__bind_unix__stale_socket__accepts_and_unlinks)
     BC_REQUIRE(stale >= 0);
     sockaddr_un addr{};
     addr.sun_family = AF_UNIX;
+    BC_REQUIRE(path.size() < sizeof(addr.sun_path));
     std::copy(path.begin(), path.end(), addr.sun_path);
     const auto len = static_cast<socklen_t>(
         offsetof(sockaddr_un, sun_path) + path.size() + 1);

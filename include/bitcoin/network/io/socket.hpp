@@ -204,6 +204,9 @@ private:
     executor executor_;
     std::shared_ptr<detail::descriptor> descriptor_;
     std::string unix_path_{};
+    uint64_t unix_dev_{ 0 };
+    uint64_t unix_ino_{ 0 };
+    bool has_unix_id_{ false };
 };
 
 /// Not thread safe. Resolves host names (on a context thread).
