@@ -19,6 +19,8 @@
 #include <bitcoin/network/io/socket.hpp>
 
 #include <atomic>
+#include <cstddef>
+#include <filesystem>
 #include <bitcoin/network/define.hpp>
 #include "backend.hpp"
 #include "native.hpp"
@@ -717,6 +719,19 @@ void acceptor::open(const tcp& protocol, code& ec) NOEXCEPT
     ec = to_code(native);
 }
 
+void acceptor::open_unix(code& ec) NOEXCEPT
+{
+    if (is_open())
+    {
+        ec = error::connect_failed;
+        return;
+    }
+
+    int native{};
+    backend_of(executor_).open_unix(descriptor_, native);
+    ec = to_code(native);
+}
+
 void acceptor::set_option(const reuse_address& option, code& ec) NOEXCEPT
 {
     ec = set_socket_option(descriptor_->handle, SOL_SOCKET, SO_REUSEADDR,
@@ -742,6 +757,124 @@ void acceptor::bind(const endpoint& point, code& ec) NOEXCEPT
     ec = error::success;
 }
 
+void acceptor::bind_unix(const std::string& path, code& ec) NOEXCEPT
+{
+#if defined(HAVE_WINDOWS)
+    (void)path;
+    ec = error::not_allowed;
+#else
+    if (!is_open())
+    {
+        ec = error::bad_stream;
+        return;
+    }
+
+    if (descriptor_->bound)
+    {
+        ec = system::error::invalid_argument;
+        return;
+    }
+
+    if (path.empty())
+    {
+        ec = system::error::invalid_argument;
+        return;
+    }
+
+    sockaddr_un addr{};
+    addr.sun_family = AF_UNIX;
+    socklen_t len{};
+
+    const auto abstract = path.front() == '@';
+    if (abstract)
+    {
+#if defined(__linux__)
+        const auto name = path.substr(one);
+        if (name.empty() || name.size() > sizeof(addr.sun_path) - one)
+        {
+            ec = system::error::invalid_argument;
+            return;
+        }
+
+        addr.sun_path[0] = '\0';
+        std::copy(name.begin(), name.end(), addr.sun_path + 1);
+        len = static_cast<socklen_t>(
+            offsetof(sockaddr_un, sun_path) + one + name.size());
+#else
+        ec = error::not_allowed;
+        return;
+#endif
+    }
+    else
+    {
+        if (path.size() >= sizeof(addr.sun_path) ||
+            path.find('\0') != std::string::npos)
+        {
+            ec = system::error::invalid_argument;
+            return;
+        }
+
+        std::copy(path.begin(), path.end(), addr.sun_path);
+        addr.sun_path[path.size()] = '\0';
+        len = static_cast<socklen_t>(
+            offsetof(sockaddr_un, sun_path) + path.size() + one);
+
+        // Remove stale socket file only if it is a socket with no active listener.
+        struct stat st{};
+        if (is_zero(::lstat(path.c_str(), &st)) && S_ISSOCK(st.st_mode))
+        {
+            int probe_native{};
+            const auto probe = create_unix_socket(probe_native);
+            if (probe != invalid_socket)
+            {
+                const auto connected = ::connect(probe,
+                    reinterpret_cast<const sockaddr*>(&addr), len);
+                const auto probe_err = is_zero(connected) ? 0 : last_error();
+                close_socket(probe);
+
+                if (probe_err == ECONNREFUSED)
+                {
+                    struct stat cur_st{};
+                    if (is_zero(::lstat(path.c_str(), &cur_st)) &&
+                        S_ISSOCK(cur_st.st_mode) &&
+                        cur_st.st_dev == st.st_dev &&
+                        cur_st.st_ino == st.st_ino)
+                    {
+                        ::unlink(path.c_str());
+                    }
+                }
+            }
+        }
+    }
+
+    if (!is_zero(::bind(descriptor_->handle,
+        reinterpret_cast<const sockaddr*>(&addr), len)))
+    {
+        ec = native_code();
+        return;
+    }
+
+    descriptor_->bound = true;
+    if (!abstract)
+    {
+        std::error_code fs_ec{};
+        const auto abs_path = std::filesystem::absolute(path, fs_ec);
+        unix_path_ = fs_ec ? path : abs_path.string();
+
+        struct stat bound_st{};
+        if (is_zero(::lstat(unix_path_.c_str(), &bound_st)) &&
+            S_ISSOCK(bound_st.st_mode))
+        {
+            unix_dev_ = static_cast<uint64_t>(bound_st.st_dev);
+            unix_ino_ = static_cast<uint64_t>(bound_st.st_ino);
+            has_unix_id_ = true;
+        }
+    }
+
+    ec = error::success;
+#endif
+}
+
 void acceptor::listen(code& ec) NOEXCEPT
 {
     ec = !is_zero(::listen(descriptor_->handle, SOMAXCONN)) ? native_code() :
@@ -750,6 +883,27 @@ void acceptor::listen(code& ec) NOEXCEPT
 
 void acceptor::close(code& ec) NOEXCEPT
 {
+#if !defined(HAVE_WINDOWS)
+    if (!unix_path_.empty())
+    {
+        if (has_unix_id_)
+        {
+            struct stat st{};
+            if (is_zero(::lstat(unix_path_.c_str(), &st)) &&
+                S_ISSOCK(st.st_mode) &&
+                static_cast<uint64_t>(st.st_dev) == unix_dev_ &&
+                static_cast<uint64_t>(st.st_ino) == unix_ino_)
+            {
+                ::unlink(unix_path_.c_str());
+            }
+        }
+        unix_path_.clear();
+        unix_dev_ = 0;
+        unix_ino_ = 0;
+        has_unix_id_ = false;
+    }
+#endif
+
     if (is_open())
         backend_of(executor_).close(*descriptor_);
 
