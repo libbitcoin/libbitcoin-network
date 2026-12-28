@@ -161,8 +161,12 @@ bool protocol_seed_209::handle_receive_address(const code& ec,
     if (stopped(ec))
         return false;
 
+    // An initial singleton is conventionally self, sent upon connect.
     const auto start_size = message->addresses.size();
-    if (is_one(start_size) && (message->addresses.front() == outbound()))
+    const auto reply = !first_ || !is_one(start_size);
+    first_ = false;
+
+    if (!reply && (message->addresses.front() == outbound()))
     {
         ////LOGP("Dropping redundant address from seed [" << endpoint() << "].");
         return true;
@@ -171,13 +175,15 @@ bool protocol_seed_209::handle_receive_address(const code& ec,
     const auto filtered = filter(message->addresses);
     const auto end_size = filtered->addresses.size();
 
-    save(filtered, BIND(handle_save_addresses, _1, _2, end_size, start_size));
+    save(filtered,
+        BIND(handle_save_addresses, _1, _2, end_size, start_size, reply));
 
     return true;
 }
 
 void protocol_seed_209::handle_save_addresses(const code& ec,
-    size_t LOG_ONLY(accepted), size_t end_size, size_t start_size) NOEXCEPT
+    size_t LOG_ONLY(accepted), size_t end_size, size_t start_size,
+    bool reply) NOEXCEPT
 {
     BC_ASSERT_MSG(stranded(), "protocol_seed_209");
 
@@ -196,8 +202,7 @@ void protocol_seed_209::handle_save_addresses(const code& ec,
         << ") addresses from seed [" << opposite() << "].");
 
     // Multiple address messages are allowed, but do not delay session.
-    // Ignore a singleton message, conventional to send self upon connect.
-    received_address_ = !is_one(start_size);
+    received_address_ = reply;
 
     if (complete())
         stop(error::seeding_complete);

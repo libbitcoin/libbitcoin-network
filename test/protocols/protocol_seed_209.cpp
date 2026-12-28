@@ -19,18 +19,77 @@
 #include "../test.hpp"
 #include "../functional/peer_setup_fixture.hpp"
 
-struct protocol_seed_209_setup_fixture
-  : peer_net_setup_fixture<>
+// A seed protocol that provides its stop code to the test.
+class seed_209_probe
+  : public protocol_seed_209
 {
-    protocol_seed_209_setup_fixture()
+public:
+    typedef std::shared_ptr<seed_209_probe> ptr;
+
+    // network::session namespace avoids xcode global namespace pollution.
+    seed_209_probe(const network::session::ptr& session,
+        const channel::ptr& channel, std::promise<code>& stopped) NOEXCEPT
+      : protocol_seed_209(session, channel), stopped_(stopped)
     {
-        settings_.outbound.connections = 1;
-        settings_.outbound.host_pool_capacity = 100;
-        settings_.outbound.seeds.emplace_back(listening());
+    }
+
+    void stopping(const code& ec) NOEXCEPT override
+    {
+        protocol_seed_209::stopping(ec);
+        stopped_.set_value(ec);
+    }
+
+private:
+    std::promise<code>& stopped_;
+};
+
+class seed_209_session
+  : public session_seed
+{
+public:
+    seed_209_session(net& network, uint64_t identifier,
+        std::promise<code>& stopped) NOEXCEPT
+      : session_seed(network, identifier), stopped_(stopped)
+    {
+    }
+
+protected:
+    void attach_protocols(const channel::ptr& channel) NOEXCEPT override
+    {
+        channel->attach<seed_209_probe>(shared_from_this(), stopped_)->start();
+    }
+
+private:
+    std::promise<code>& stopped_;
+};
+
+class seed_209_net
+  : public net
+{
+public:
+    using net::net;
+    std::promise<code> stopped{};
+
+protected:
+    session_seed::ptr attach_seed_session() NOEXCEPT override
+    {
+        return attach<seed_209_session>(*this, stopped);
     }
 };
 
-BC_FIXTURE_TEST_SUITE(protocol_seed_209_tests, protocol_seed_209_setup_fixture)
+template <class Net = network::net>
+struct protocol_seed_209_setup_fixture
+  : peer_net_setup_fixture<Net>
+{
+    protocol_seed_209_setup_fixture()
+    {
+        this->settings_.outbound.connections = 1;
+        this->settings_.outbound.host_pool_capacity = 100;
+        this->settings_.outbound.seeds.emplace_back(this->listening());
+    }
+};
+
+BC_FIXTURE_TEST_SUITE(protocol_seed_209_tests, protocol_seed_209_setup_fixture<>)
 
 using namespace network::messages::peer;
 
@@ -98,6 +157,33 @@ BC_AUTO_TEST_CASE(protocol_seed_209__receive_address__seed_own_address__not_save
     BC_REQUIRE(dropped());
     BC_REQUIRE_EQUAL(started.get(), error::success);
     BC_REQUIRE_EQUAL(net_->address_count(), 5u);
+}
+
+BC_FIXTURE_TEST_CASE(protocol_seed_209__receive_address__singleton_then_singleton__seeding_complete, protocol_seed_209_setup_fixture<seed_209_net>)
+{
+    auto started = starting();
+    accept();
+    BC_REQUIRE(handshake(level::bip31));
+    send(address{ { host1 } }, level::bip31);
+    send(address{ { host2 } }, level::bip31);
+    BC_REQUIRE(dropped());
+    BC_REQUIRE_EQUAL(net_->stopped.get_future().get(), error::seeding_complete);
+    BC_REQUIRE_EQUAL(started.get(), error::seeding_unsuccessful);
+    BC_REQUIRE_EQUAL(net_->address_count(), 2u);
+}
+
+BC_FIXTURE_TEST_CASE(protocol_seed_209__receive_address__seed_own_address_then_singleton__seeding_complete, protocol_seed_209_setup_fixture<seed_209_net>)
+{
+    auto started = starting();
+    accept();
+    BC_REQUIRE(handshake(level::bip31));
+    const auto seed = network::config::address{ listening() }.to_address_item(1700000000, service::node_network);
+    send(address{ { seed } }, level::bip31);
+    send(address{ { host1 } }, level::bip31);
+    BC_REQUIRE(dropped());
+    BC_REQUIRE_EQUAL(net_->stopped.get_future().get(), error::seeding_complete);
+    BC_REQUIRE_EQUAL(started.get(), error::seeding_unsuccessful);
+    BC_REQUIRE_EQUAL(net_->address_count(), 1u);
 }
 
 BC_AUTO_TEST_CASE(protocol_seed_209__receive_address__all_excluded__seeding_unsuccessful)

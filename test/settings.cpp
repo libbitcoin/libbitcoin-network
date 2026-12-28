@@ -54,7 +54,7 @@ BC_AUTO_TEST_CASE(settings__construct__default__expected)
     BC_REQUIRE_EQUAL(instance.connect_timeout_seconds, 5u);
     BC_REQUIRE_EQUAL(instance.outbound.connect_timeout_seconds, 0u);
     BC_REQUIRE_EQUAL(instance.handshake_timeout_seconds, 15u);
-    BC_REQUIRE_EQUAL(instance.channel_heartbeat_minutes, 10u);
+    BC_REQUIRE_EQUAL(instance.channel_heartbeat_minutes, 5u);
     BC_REQUIRE_EQUAL(instance.maximum_skew_minutes, 120u);
     BC_REQUIRE_EQUAL(instance.maximum_requests, 500'000u);
     BC_REQUIRE_EQUAL(instance.request_timeout_seconds, 60u);
@@ -200,6 +200,14 @@ BC_AUTO_TEST_CASE(settings__channel_heartbeat__always__channel_heartbeat_minutes
     constexpr auto expected = 42u;
     instance.channel_heartbeat_minutes = expected;
     BC_REQUIRE(instance.channel_heartbeat() == minutes(expected));
+}
+
+BC_AUTO_TEST_CASE(settings__channel_heartbeat__default__below_peer_inactivity)
+{
+    const settings instance{ system::chain::selection::mainnet };
+    BC_REQUIRE(instance.channel_heartbeat() < instance.inbound.inactivity());
+    BC_REQUIRE(instance.channel_heartbeat() < instance.outbound.inactivity());
+    BC_REQUIRE(instance.channel_heartbeat() < instance.manual.inactivity());
 }
 
 BC_AUTO_TEST_CASE(settings__maximum_skew__always__maximum_skew_minutes)
