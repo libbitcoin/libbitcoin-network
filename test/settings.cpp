@@ -210,6 +210,14 @@ BC_AUTO_TEST_CASE(settings__channel_heartbeat__default__below_peer_inactivity)
     BC_REQUIRE(instance.channel_heartbeat() < instance.manual.inactivity());
 }
 
+BC_AUTO_TEST_CASE(settings__maximum_backlog__peer_default__maximum_payload_and_megabyte)
+{
+    const settings instance{ system::chain::selection::mainnet };
+    BC_REQUIRE_EQUAL(instance.inbound.maximum_backlog, network::max_payload + megabyte);
+    BC_REQUIRE_EQUAL(instance.outbound.maximum_backlog, network::max_payload + megabyte);
+    BC_REQUIRE_EQUAL(instance.manual.maximum_backlog, network::max_payload + megabyte);
+}
+
 BC_AUTO_TEST_CASE(settings__maximum_skew__always__maximum_skew_minutes)
 {
     settings instance{ system::chain::selection::mainnet };
