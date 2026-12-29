@@ -36,8 +36,8 @@ const uint32_t messages::peer::version::version_maximum = level::maximum_protoco
 // Time stamps are not used in version messages.
 constexpr auto with_timestamp = false;
 
-// This is just a guess, required as memory guard.
-constexpr size_t max_user_agent = max_uint8;
+// bitcoind MAX_SUBVERSION_LENGTH.
+constexpr size_t max_user_agent = 256;
 
 // static
 typename version::cptr version::deserialize(uint32_t version,

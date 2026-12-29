@@ -121,6 +121,16 @@ BC_AUTO_TEST_CASE(tls_context__set_key__mismatched__false_unchanged)
     BC_REQUIRE(!context.is_ready());
 }
 
+BC_AUTO_TEST_CASE(tls_context__set_key__mismatched_second__false_ready_unchanged)
+{
+    tls::context context{};
+    BC_REQUIRE(context.set_chain(certificate_of(key1)));
+    BC_REQUIRE(context.set_key(x509::encode_private_key(key1), {}));
+    BC_REQUIRE(!context.set_key(x509::encode_private_key(key2), {}));
+    BC_REQUIRE(context.is_ready());
+    BC_REQUIRE_EQUAL(context.key(), key1);
+}
+
 BC_AUTO_TEST_CASE(tls_context__set_chain__mismatched__false_cleared)
 {
     tls::context context{};
