@@ -339,6 +339,7 @@ struct BCT_API settings
         peer_manual(system::chain::selection) NOEXCEPT
           : tcp_server("manual"), socks5()
         {
+            maximum_backlog = 8 * megabyte;
         }
 
         /// Map the friends from the configured peers.
@@ -363,6 +364,7 @@ struct BCT_API settings
           : tcp_server("outbound"), socks5()
         {
             connections = 100;
+            maximum_backlog = 8 * megabyte;
 
             // Use emplace_back due to initializer_list bug:
             // stackoverflow.com/a/20168627/1172329
@@ -454,6 +456,7 @@ struct BCT_API settings
           : tcp_server("inbound"), sam()
         {
             connections = 200;
+            maximum_backlog = 8 * megabyte;
 
             switch (context)
             {
