@@ -544,6 +544,38 @@ BC_AUTO_TEST_CASE(http_parser__serializer__unknown_content_encoding__error)
     BC_REQUIRE(ec == http_error_t::bad_content_encoding);
 }
 
+BC_AUTO_TEST_CASE(http_parser__serializer__skip__header_only)
+{
+    message<false, string_body> out{ status::ok, version_1_1 };
+    out.body() = "payload";
+    out.prepare_payload();
+
+    code ec{};
+    serializer<false, string_body> instance{ out };
+    instance.skip(true);
+    const auto wire = serialized(instance, ec);
+
+    BC_REQUIRE(!ec);
+    BC_REQUIRE(instance.is_done());
+    BC_REQUIRE_EQUAL(wire, "HTTP/1.1 200 OK\r\nTransfer-Encoding: chunked\r\n\r\n");
+}
+
+BC_AUTO_TEST_CASE(http_parser__serializer__skip_content_encoding_length__chunked_header_only)
+{
+    message<false, string_body> out{ status::ok, version_1_1 };
+    out.set(field::content_encoding, "gzip");
+    out.body() = "payload";
+    out.content_length(7u);
+
+    code ec{};
+    serializer<false, string_body> instance{ out };
+    instance.skip(true);
+    const auto wire = serialized(instance, ec);
+
+    BC_REQUIRE(!ec);
+    BC_REQUIRE_EQUAL(wire, "HTTP/1.1 200 OK\r\nContent-Encoding: gzip\r\nTransfer-Encoding: chunked\r\n\r\n");
+}
+
 // body_serializer
 
 BC_AUTO_TEST_CASE(http_parser__body_serializer__string__body_only)

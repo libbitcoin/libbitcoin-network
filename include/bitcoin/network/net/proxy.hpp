@@ -246,8 +246,9 @@ protected:
 
     /// Write http response to socket (json buffer in body).
     /// If socket is websocket body is written (headers ignored).
-    void write(http::response&& response,
-        count_handler&& handler) NOEXCEPT;
+    /// The response to a head request is written without its body.
+    void write(http::response&& response, count_handler&& handler,
+        bool head) NOEXCEPT;
 
     /// Notify http response to the socket (unsolicited, so bounded).
     void notify(http::response&& notification,
@@ -271,16 +272,17 @@ private:
     void write(messages::peer::frame&& message, count_handler&& handler,
         bool bounded) NOEXCEPT;
     void write(http::response&& response, count_handler&& handler,
-        bool bounded) NOEXCEPT;
+        bool bounded, bool head) NOEXCEPT;
 
     // For batch stamping at issue (requires strand).
     void do_response_queue(const rpc::response_ptr& response,
         const count_handler& handler) NOEXCEPT;
     void do_http_queue(const http::response_ptr& response,
-        const count_handler& handler, bool bounded) NOEXCEPT;
+        const count_handler& handler, bool bounded, bool head) NOEXCEPT;
 
     // For write buffering.
-    void do_http_write(const http::response_ptr& response) NOEXCEPT;
+    void do_http_write(const http::response_ptr& response,
+        bool head) NOEXCEPT;
     void do_ws_write(const io::const_buffer& payload,
         bool binary) NOEXCEPT;
     void do_tcp_write(const io::const_buffer& payload) NOEXCEPT;

@@ -76,6 +76,9 @@ public:
     /// The body is binary (not text).
     bool binary() const NOEXCEPT;
 
+    /// The response has no body (to a HEAD request).
+    void skip(bool value) NOEXCEPT;
+
     /// The serialized message.
     message_type& get() NOEXCEPT;
 
@@ -101,6 +104,7 @@ private:
     std::optional<encoder> encoder_{};
     system::data_chunk coded_{};
     bool written_{};
+    bool skip_{};
     std::string header_{};
     std::string prefix_{};
 };

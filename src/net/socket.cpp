@@ -669,7 +669,7 @@ void socket::async_read_http(http::flat_buffer& buffer, http::request& request,
     }
 }
 
-void socket::async_write_http(http::response&& response,
+void socket::async_write_http(http::response&& response, bool head,
     const count_handler& handler) NOEXCEPT
 {
     BC_ASSERT(stranded());
@@ -687,6 +687,7 @@ void socket::async_write_http(http::response&& response,
         const auto out = emplace_shared<serialize_state<http_serializer>>(
             std::move(response));
 
+        out->serializer.skip(head);
         do_serialize(out, zero,
             std::bind(&socket::handle_http_write,
                 shared_from_this(), _1, _2, handler));

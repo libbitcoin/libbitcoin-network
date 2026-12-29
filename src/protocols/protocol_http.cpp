@@ -432,7 +432,7 @@ void protocol_http::add_access_control_headers(fields& fields,
 void protocol_http::add_coding_headers(fields& fields,
     const request& request) const NOEXCEPT
 {
-    if (!options_.compression || request.method() == verb::head)
+    if (!options_.compression)
         return;
 
     const std::string vary{ fields[field::vary] };

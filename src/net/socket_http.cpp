@@ -181,21 +181,21 @@ void socket::handle_http_read(const code& ec, size_t size,
 // HTTP/WS (write).
 // ----------------------------------------------------------------------------
 
-void socket::http_write(http::response&& response,
+void socket::http_write(http::response&& response, bool head,
     count_handler&& handler) NOEXCEPT
 {
     const auto out = move_shared(std::move(response));
     io::dispatch(strand_,
         std::bind(&socket::do_http_write, shared_from_this(),
-            out, std::move(handler)));
+            out, head, std::move(handler)));
 }
 
 // private
-void socket::do_http_write(const http::response_ptr& response,
+void socket::do_http_write(const http::response_ptr& response, bool head,
     const count_handler& handler) NOEXCEPT
 {
     BC_ASSERT(stranded());
-    async_write_http(std::move(*response), handler);
+    async_write_http(std::move(*response), head, handler);
 }
 
 // private

@@ -148,6 +148,8 @@ void channel_http::handle_receive(const code& ec, size_t LOG_ONLY(bytes),
         return;
     }
 
+    head_ = request->method() == verb::head;
+
     if (ec == error::upgrade)
     {
         // Basic authorization is carried by the upgrade request headers.
@@ -380,7 +382,7 @@ void channel_http::send(response&& response, result_handler&& handler) NOEXCEPT
     write(std::move(response),
         std::bind(&channel_http::handle_send,
             shared_from_base<channel_http>(), _1, _2, eof, std::move(message),
-                std::move(handler)));
+                std::move(handler)), head_);
 }
 
 void channel_http::notify(response&& notification,
