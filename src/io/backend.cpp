@@ -34,15 +34,15 @@ void backend::set_result(operation* op, const code& ec, size_t bytes) NOEXCEPT
     op->bytes = op->ec ? zero : bytes;
 }
 
+// A completion destroyed without running (shutdown) releases its operation.
 handler backend::to_completion(operation* op) NOEXCEPT
 {
-    return [op]() NOEXCEPT
+    return [owned = std::unique_ptr<operation>{ op }]() NOEXCEPT
     {
-        const std::unique_ptr<operation> owned{ op };
-        auto handler = std::move(op->handler);
-        const auto bytes = op->bytes;
-        const auto ec = op->ec;
-        op->executor.dispatch(
+        auto handler = std::move(owned->handler);
+        const auto bytes = owned->bytes;
+        const auto ec = owned->ec;
+        owned->executor.dispatch(
             [handler = std::move(handler), ec, bytes]() NOEXCEPT
             {
                 handler(ec, bytes);
