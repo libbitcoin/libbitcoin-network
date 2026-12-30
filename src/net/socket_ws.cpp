@@ -89,10 +89,10 @@ code socket::accept_websocket(http::flat_buffer& buffer,
     data_chunk bytes{};
     code error{};
     while (!serializer.is_done() && !error)
-        for (const auto& buffer: serializer.next(error))
+        for (const auto& part: serializer.next(error))
             bytes.insert(bytes.end(), pointer_cast<const uint8_t>(
-                buffer.data()), std::next(pointer_cast<const uint8_t>(
-                    buffer.data()), buffer.size()));
+                part.data()), std::next(pointer_cast<const uint8_t>(
+                    part.data()), part.size()));
 
     VARIANT_DISPATCH_FUNCTION(io::write, get_tcp(),
         io::buffer(bytes), error);
