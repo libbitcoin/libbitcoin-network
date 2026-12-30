@@ -510,9 +510,14 @@ void scheduler::run_timers() NOEXCEPT
     while (!timer_stop_)
     {
         if (timers_.empty())
+        {
             timer_condition_.wait(lock);
+        }
         else
-            timer_condition_.wait_until(lock, timers_.begin()->first);
+        {
+            const auto deadline = timers_.begin()->first;
+            timer_condition_.wait_until(lock, deadline);
+        }
 
         expire_timers();
     }
