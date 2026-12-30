@@ -102,12 +102,9 @@ code socket::accept_websocket(http::flat_buffer& buffer,
 
     ws_reader_.emplace(maximum_, true);
     ws_input_.clear();
-
-    // The request has no content, so bytes read behind it are frames.
     const auto frames = buffer.cdata();
     ws_input_.append({ &frames, one });
     buffer.clear();
-
     ws_continuing_ = false;
     ws_closing_ = false;
     websocket_.store(true);

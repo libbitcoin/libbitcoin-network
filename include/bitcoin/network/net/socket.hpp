@@ -142,10 +142,7 @@ public:
     /// WS (generic, framed).
     /// -----------------------------------------------------------------------
 
-    /// Accept read upgrade request, switching socket to websocket framing
-    /// (requires strand), selecting the protocol if offered. Bytes buffered
-    /// behind the request are moved to framing. Refusal is http response (no
-    /// state).
+    /// Accept websocket upgrade and any buffered frames (requires strand).
     virtual code accept_websocket(http::flat_buffer& buffer,
         const http::request& request,
         const std::string_view& protocol={}) NOEXCEPT;

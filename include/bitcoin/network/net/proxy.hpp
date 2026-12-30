@@ -138,8 +138,7 @@ protected:
     proxy(const socket::ptr& socket, uint32_t rate_limit,
         size_t maximum_backlog) NOEXCEPT;
 
-    /// Accept a websocket upgrade request, selecting the protocol if offered
-    /// (requires strand). Bytes buffered behind the request are its frames.
+    /// Accept websocket upgrade and any buffered frames (requires strand).
     code accept_websocket(http::flat_buffer& buffer,
         const http::request& request,
         const std::string_view& protocol={}) NOEXCEPT;
