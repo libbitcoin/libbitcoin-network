@@ -72,10 +72,10 @@ static const std::string http_upgrade_request
     http_upgrade("Host: server.example.com\r\n")
 };
 
-// A masked text frame, of which the zero key leaves the text unchanged.
 static std::string ws_text_frame(const std::string& text) NOEXCEPT
 {
-    const auto header = ws::serialize_header(ws::opcode::text, true, text.size(), ws::mask{});
+    const auto header = ws::serialize_header(ws::opcode::text, true,
+        text.size(), ws::mask{});
     return system::to_string(header) + text;
 }
 

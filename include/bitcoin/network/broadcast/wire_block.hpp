@@ -41,8 +41,7 @@ public:
     DELETE_COPY_MOVE_DESTRUCT(wire_block);
 
     inline wire_block(const view::cptr& block, bool organized) NOEXCEPT
-      : block_(block), organized_(organized), txs_(to_txs(block)),
-        bytes_(block->buffer())
+      : block_(block), organized_(organized), bytes_(block->buffer())
     {
     }
 
@@ -59,9 +58,17 @@ public:
     }
 
     /// The block's transactions, each sharing ownership of the block.
-    inline const txs& transactions() const NOEXCEPT
+    inline txs transactions() const NOEXCEPT
     {
-        return txs_;
+        txs out{};
+        out.reserve(block_->transactions());
+        for (const auto& tx: block_->views())
+        {
+            const wire_tx::view::cptr view{ block_, &tx };
+            out.push_back(system::emplace_shared<const wire_tx>(view));
+        }
+
+        return out;
     }
 
     inline size_t size() const NOEXCEPT override
@@ -81,23 +88,9 @@ public:
     }
 
 private:
-    static inline txs to_txs(const view::cptr& block) NOEXCEPT
-    {
-        txs out{};
-        out.reserve(block->transactions());
-        for (const auto& tx: block->views())
-        {
-            const wire_tx::view::cptr view{ block, &tx };
-            out.push_back(system::emplace_shared<const wire_tx>(view));
-        }
-
-        return out;
-    }
-
     // These are thread safe.
     const view::cptr block_;
     const bool organized_;
-    const txs txs_;
     const system::chunk_cptr bytes_;
 };
 
