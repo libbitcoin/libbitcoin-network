@@ -76,8 +76,8 @@ void socket::do_ws_write(const io::const_buffer& in, bool binary,
 // ----------------------------------------------------------------------------
 
 // The response is written before the upgrade (or refusal) is returned.
-code socket::accept_websocket(const http::request& request,
-    const std::string_view& protocol) NOEXCEPT
+code socket::accept_websocket(http::flat_buffer& buffer,
+    const http::request& request, const std::string_view& protocol) NOEXCEPT
 {
     BC_ASSERT(stranded());
     BC_ASSERT(!websocket());
@@ -89,10 +89,10 @@ code socket::accept_websocket(const http::request& request,
     data_chunk bytes{};
     code error{};
     while (!serializer.is_done() && !error)
-        for (const auto& buffer: serializer.next(error))
+        for (const auto& part: serializer.next(error))
             bytes.insert(bytes.end(), pointer_cast<const uint8_t>(
-                buffer.data()), std::next(pointer_cast<const uint8_t>(
-                    buffer.data()), buffer.size()));
+                part.data()), std::next(pointer_cast<const uint8_t>(
+                    part.data()), part.size()));
 
     VARIANT_DISPATCH_FUNCTION(io::write, get_tcp(),
         io::buffer(bytes), error);
@@ -102,6 +102,12 @@ code socket::accept_websocket(const http::request& request,
 
     ws_reader_.emplace(maximum_, true);
     ws_input_.clear();
+
+    // The request has no content, so bytes read behind it are frames.
+    const auto frames = buffer.cdata();
+    ws_input_.append({ &frames, one });
+    buffer.clear();
+
     ws_continuing_ = false;
     ws_closing_ = false;
     websocket_.store(true);

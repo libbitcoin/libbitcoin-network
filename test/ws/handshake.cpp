@@ -128,6 +128,34 @@ BC_AUTO_TEST_CASE(handshake__accept__post__websocket_bad_method)
     BC_REQUIRE(response.result() == status::bad_request);
 }
 
+BC_AUTO_TEST_CASE(handshake__accept__zero_content_length__switching_protocols)
+{
+    auto request = make_request();
+    request.content_length(zero);
+    ws::response response{};
+    BC_REQUIRE_EQUAL(ws::accept(response, request), error::success);
+    BC_REQUIRE(response.result() == status::switching_protocols);
+}
+
+BC_AUTO_TEST_CASE(handshake__accept__content_length__unexpected_body)
+{
+    auto request = make_request();
+    request.content_length(one);
+    ws::response response{};
+    BC_REQUIRE_EQUAL(ws::accept(response, request), error::unexpected_body);
+    BC_REQUIRE(response.result() == status::bad_request);
+    BC_REQUIRE_EQUAL(response.body(), code{ error::unexpected_body }.message());
+}
+
+BC_AUTO_TEST_CASE(handshake__accept__chunked__unexpected_body)
+{
+    auto request = make_request();
+    request.chunked(true);
+    ws::response response{};
+    BC_REQUIRE_EQUAL(ws::accept(response, request), error::unexpected_body);
+    BC_REQUIRE(response.result() == status::bad_request);
+}
+
 BC_AUTO_TEST_CASE(handshake__accept__repeated_host__bad_request)
 {
     auto request = make_request();
