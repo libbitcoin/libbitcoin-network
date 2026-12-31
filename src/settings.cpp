@@ -605,7 +605,7 @@ settings::settings(chain::selection context) NOEXCEPT
 // Derived values are read and computed here, and are const thereafter.
 code settings::initialize() NOEXCEPT
 {
-    peer.identifier = identifier;
+    p2ps.identifier = identifier;
 
     // Friends mapped before peer ports defaulted, so peer configured without
     // port matches its address on any port.
@@ -625,7 +625,7 @@ code settings::initialize() NOEXCEPT
 
 settings::transport settings::peer_context() const NOEXCEPT
 {
-    return std::cref(peer);
+    return std::cref(p2ps);
 }
 
 size_t settings::threads_() const NOEXCEPT
@@ -643,27 +643,22 @@ steady_clock::duration settings::retry_timeout() const NOEXCEPT
     return milliseconds{ system::maybe_random::next(from, to) };
 }
 
-steady_clock::duration settings::channel_handshake() const NOEXCEPT
+steady_clock::duration settings::peer_handshake() const NOEXCEPT
 {
     return seconds(handshake_timeout_seconds);
 }
 
-steady_clock::duration settings::channel_heartbeat() const NOEXCEPT
+steady_clock::duration settings::peer_heartbeat() const NOEXCEPT
 {
     return minutes(channel_heartbeat_minutes);
 }
 
-steady_clock::duration settings::maximum_skew() const NOEXCEPT
-{
-    return minutes(maximum_skew_minutes);
-}
-
-steady_clock::duration settings::request_timeout() const NOEXCEPT
+steady_clock::duration settings::peer_request_timeout() const NOEXCEPT
 {
     return seconds(request_timeout_seconds);
 }
 
-std::filesystem::path settings::file() const NOEXCEPT
+std::filesystem::path settings::hosts_file() const NOEXCEPT
 {
     BC_PUSH_WARNING(NO_THROW_IN_NOEXCEPT)
     return path / "peers.cache";

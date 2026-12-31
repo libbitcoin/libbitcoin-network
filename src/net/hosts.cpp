@@ -59,7 +59,7 @@ code hosts::start() NOEXCEPT
 
     try
     {
-        ifstream file{ settings_.file(), ifstream::in };
+        ifstream file{ settings_.hosts_file(), ifstream::in };
         if (!file.good())
             return error::success;
 
@@ -77,7 +77,7 @@ code hosts::start() NOEXCEPT
     if (buffer_.empty())
     {
         code ec;
-        std::filesystem::remove(settings_.file(), ec);
+        std::filesystem::remove(settings_.hosts_file(), ec);
     }
 
     LOGN("Loaded (" << buffer_.size() << ") addresses.");
@@ -97,13 +97,13 @@ code hosts::stop() NOEXCEPT
     if (buffer_.empty())
     {
         code ec;
-        std::filesystem::remove(settings_.file(), ec);
+        std::filesystem::remove(settings_.hosts_file(), ec);
         return ec ? error::file_save : error::success;
     }
 
     try
     {
-        ofstream file{ settings_.file(), ofstream::out };
+        ofstream file{ settings_.hosts_file(), ofstream::out };
         if (!file.good())
             return error::file_save;
 

@@ -420,7 +420,7 @@ public:
     }
 
     // Override derivative name, using directory as file.
-    std::filesystem::path file() const NOEXCEPT override
+    std::filesystem::path hosts_file() const NOEXCEPT override
     {
         return path;
     }
@@ -440,7 +440,7 @@ BC_AUTO_TEST_CASE(net__run__started_no_peers_no_seeds_one_connection_one_batch__
 
     // Cache one address to preclude seeding.
     set.path = TEST_NAME;
-    system::ofstream file(set.file());
+    system::ofstream file(set.hosts_file());
     file << config::authority{ "1.2.3.4:42" } << std::endl;
 
     // Configure one connection with one batch.

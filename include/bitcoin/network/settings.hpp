@@ -573,17 +573,16 @@ struct BCT_API settings
     system::config::path path{};
 
     /// The bip324 (v2) peer socket context (const after initialize).
-    p2ps::context peer{};
+    p2ps::context p2ps{};
 
     /// Helpers.
     virtual transport peer_context() const NOEXCEPT;
     virtual size_t threads_() const NOEXCEPT;
     virtual steady_clock::duration retry_timeout() const NOEXCEPT;
-    virtual steady_clock::duration channel_handshake() const NOEXCEPT;
-    virtual steady_clock::duration channel_heartbeat() const NOEXCEPT;
-    virtual steady_clock::duration maximum_skew() const NOEXCEPT;
-    virtual steady_clock::duration request_timeout() const NOEXCEPT;
-    virtual std::filesystem::path file() const NOEXCEPT;
+    virtual steady_clock::duration peer_handshake() const NOEXCEPT;
+    virtual steady_clock::duration peer_heartbeat() const NOEXCEPT;
+    virtual steady_clock::duration peer_request_timeout() const NOEXCEPT;
+    virtual std::filesystem::path hosts_file() const NOEXCEPT;
     virtual bool gossip_v2() const NOEXCEPT;
 
     /// The send rate limit of a channel of the section, zero is unlimited.

@@ -283,7 +283,7 @@ struct peer_net_setup_fixture
     /// Write the address pool file (loaded upon start).
     void write_hosts(const messages::peer::address_items& items)
     {
-        std::ofstream file{ settings_.file() };
+        std::ofstream file{ settings_.hosts_file() };
         for (const auto& item: items)
             file << network::config::address{ item } << std::endl;
     }

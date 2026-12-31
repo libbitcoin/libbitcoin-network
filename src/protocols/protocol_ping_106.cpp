@@ -40,7 +40,7 @@ protocol_ping_106::protocol_ping_106(const session::ptr& session,
   : protocol_peer(session, channel),
     tracker<protocol_ping_106>(session->log),
     timer_(emplace_shared<deadline>(session->log, channel->strand(),
-        session->network_settings().channel_heartbeat()))
+        session->network_settings().peer_heartbeat()))
 {
 }
 
@@ -83,7 +83,7 @@ void protocol_ping_106::handle_send_ping(const code& ec) NOEXCEPT
         return;
 
     // A zero heartbeat disables the timer.
-    if (!is_zero(network_settings().channel_heartbeat().count()))
+    if (!is_zero(network_settings().peer_heartbeat().count()))
         timer_->start(BIND(handle_timer, _1));
 
     protocol::handle_send(ec);
