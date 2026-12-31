@@ -19,13 +19,72 @@
 #include "../test.hpp"
 #include "../functional/peer_setup_fixture.hpp"
 
+class compact_session
+  : public session_inbound
+{
+public:
+    compact_session(net& network, uint64_t identifier,
+        std::promise<channel_peer::ptr>& attached) NOEXCEPT
+      : session_inbound(network, identifier), attached_(attached)
+    {
+    }
+
+protected:
+    void attach_protocols(const channel::ptr& channel) NOEXCEPT override
+    {
+        session_inbound::attach_protocols(channel);
+        attached_.set_value(std::dynamic_pointer_cast<channel_peer>(channel));
+    }
+
+private:
+    std::promise<channel_peer::ptr>& attached_;
+};
+
+class compact_net
+  : public net
+{
+public:
+    using net::net;
+    std::promise<channel_peer::ptr> attached{};
+
+protected:
+    session_inbound::ptr attach_inbound_session() NOEXCEPT override
+    {
+        return attach<compact_session>(*this, attached);
+    }
+};
+
+struct compact_state
+{
+    bool accepts{};
+    bool wants{};
+};
+
 struct protocol_version_70014_setup_fixture
-  : peer_net_setup_fixture<>
+  : peer_net_setup_fixture<compact_net>
 {
     protocol_version_70014_setup_fixture()
     {
         settings_.enable_address_v2 = false;
         settings_.enable_compact = true;
+    }
+
+    /// The channel's compact block state, once all sent messages are handled.
+    compact_state compact()
+    {
+        using namespace network::messages::peer;
+        send(ping{ 42 }, level::bip152);
+        BC_REQUIRE_EQUAL(receive<pong>(level::bip152)->nonce, 42_u64);
+
+        const auto channel = net_->attached.get_future().get();
+        std::promise<compact_state> state{};
+        io::post(channel->strand(), [&]() NOEXCEPT
+        {
+            state.set_value({ channel->accepts_compact_blocks(),
+                channel->wants_compact_blocks() });
+        });
+
+        return state.get_future().get();
     }
 };
 
@@ -50,6 +109,61 @@ BC_AUTO_TEST_CASE(protocol_version_70014__handshake__bip61_peer__no_send_compact
     BC_REQUIRE(open());
     BC_REQUIRE(handshake(level::bip61));
     BC_REQUIRE_EQUAL(receive().first, ping::command);
+}
+
+BC_AUTO_TEST_CASE(protocol_version_70014__receive_send_compact__none__not_accepted)
+{
+    BC_REQUIRE(open());
+    BC_REQUIRE(handshake(level::bip152));
+
+    const auto state = compact();
+    BC_REQUIRE(!state.accepts);
+    BC_REQUIRE(!state.wants);
+}
+
+BC_AUTO_TEST_CASE(protocol_version_70014__receive_send_compact__version_1__not_accepted)
+{
+    BC_REQUIRE(open());
+    BC_REQUIRE(handshake(level::bip152));
+    send(send_compact{ true, 1 }, level::bip152);
+
+    const auto state = compact();
+    BC_REQUIRE(!state.accepts);
+    BC_REQUIRE(!state.wants);
+}
+
+BC_AUTO_TEST_CASE(protocol_version_70014__receive_send_compact__version_2_low_bandwidth__accepted_not_wanted)
+{
+    BC_REQUIRE(open());
+    BC_REQUIRE(handshake(level::bip152));
+    send(send_compact{ false, send_compact::compact_version_2 }, level::bip152);
+
+    const auto state = compact();
+    BC_REQUIRE(state.accepts);
+    BC_REQUIRE(!state.wants);
+}
+
+BC_AUTO_TEST_CASE(protocol_version_70014__receive_send_compact__version_2_high_bandwidth__accepted_and_wanted)
+{
+    BC_REQUIRE(open());
+    BC_REQUIRE(handshake(level::bip152));
+    send(send_compact{ true, send_compact::compact_version_2 }, level::bip152);
+
+    const auto state = compact();
+    BC_REQUIRE(state.accepts);
+    BC_REQUIRE(state.wants);
+}
+
+BC_AUTO_TEST_CASE(protocol_version_70014__receive_send_compact__high_then_low_bandwidth__accepted_not_wanted)
+{
+    BC_REQUIRE(open());
+    BC_REQUIRE(handshake(level::bip152));
+    send(send_compact{ true, send_compact::compact_version_2 }, level::bip152);
+    send(send_compact{ false, send_compact::compact_version_2 }, level::bip152);
+
+    const auto state = compact();
+    BC_REQUIRE(state.accepts);
+    BC_REQUIRE(!state.wants);
 }
 
 BC_AUTO_TEST_SUITE_END()
