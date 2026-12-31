@@ -45,7 +45,7 @@ public:
     }
 
     // Override derivative name, using directory as file.
-    std::filesystem::path file() const NOEXCEPT override
+    std::filesystem::path hosts_file() const NOEXCEPT override
     {
         return path;
     }

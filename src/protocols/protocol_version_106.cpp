@@ -51,7 +51,7 @@ protocol_version_106::protocol_version_106(const session::ptr& session,
     invalid_services_(session->network_settings().invalid_services),
     maximum_skew_minutes_(session->network_settings().maximum_skew_minutes),
     timer_(emplace_shared<deadline>(session->log, channel->strand(),
-        session->network_settings().channel_handshake()))
+        session->network_settings().peer_handshake()))
 {
 }
 
@@ -232,7 +232,7 @@ void protocol_version_106::handle_send_version(const code& ec) NOEXCEPT
         return;
 
     // A zero timeout disables the handshake timer.
-    if (!is_zero(network_settings().channel_handshake().count()))
+    if (!is_zero(network_settings().peer_handshake().count()))
         timer_->start(BIND(handle_timer, _1));
 }
 

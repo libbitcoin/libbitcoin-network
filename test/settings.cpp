@@ -186,28 +186,28 @@ BC_AUTO_TEST_CASE(settings__connect_timeout__set_option__between_zero_and_option
     BC_REQUIRE(instance.connect_timeout(instance.outbound) <= seconds{ instance.outbound.connect_timeout_seconds });
 }
 
-BC_AUTO_TEST_CASE(settings__channel_handshake__always__handshake_timeout_seconds)
+BC_AUTO_TEST_CASE(settings__peer_handshake__always__handshake_timeout_seconds)
 {
     settings instance{ system::chain::selection::mainnet };
     constexpr auto expected = 42u;
     instance.handshake_timeout_seconds = expected;
-    BC_REQUIRE(instance.channel_handshake() == seconds(expected));
+    BC_REQUIRE(instance.peer_handshake() == seconds(expected));
 }
 
-BC_AUTO_TEST_CASE(settings__channel_heartbeat__always__channel_heartbeat_minutes)
+BC_AUTO_TEST_CASE(settings__peer_heartbeat__always__channel_heartbeat_minutes)
 {
     settings instance{ system::chain::selection::mainnet };
     constexpr auto expected = 42u;
     instance.channel_heartbeat_minutes = expected;
-    BC_REQUIRE(instance.channel_heartbeat() == minutes(expected));
+    BC_REQUIRE(instance.peer_heartbeat() == minutes(expected));
 }
 
-BC_AUTO_TEST_CASE(settings__channel_heartbeat__default__below_peer_inactivity)
+BC_AUTO_TEST_CASE(settings__peer_heartbeat__default__below_peer_inactivity)
 {
     const settings instance{ system::chain::selection::mainnet };
-    BC_REQUIRE(instance.channel_heartbeat() < instance.inbound.inactivity());
-    BC_REQUIRE(instance.channel_heartbeat() < instance.outbound.inactivity());
-    BC_REQUIRE(instance.channel_heartbeat() < instance.manual.inactivity());
+    BC_REQUIRE(instance.peer_heartbeat() < instance.inbound.inactivity());
+    BC_REQUIRE(instance.peer_heartbeat() < instance.outbound.inactivity());
+    BC_REQUIRE(instance.peer_heartbeat() < instance.manual.inactivity());
 }
 
 BC_AUTO_TEST_CASE(settings__maximum_backlog__peer_default__eight_megabytes)
@@ -218,20 +218,12 @@ BC_AUTO_TEST_CASE(settings__maximum_backlog__peer_default__eight_megabytes)
     BC_REQUIRE_EQUAL(instance.manual.maximum_backlog, 8u * megabyte);
 }
 
-BC_AUTO_TEST_CASE(settings__maximum_skew__always__maximum_skew_minutes)
-{
-    settings instance{ system::chain::selection::mainnet };
-    constexpr auto expected = 42u;
-    instance.maximum_skew_minutes = expected;
-    BC_REQUIRE(instance.maximum_skew() == minutes(expected));
-}
-
-BC_AUTO_TEST_CASE(settings__request_timeout__always__request_timeout_seconds)
+BC_AUTO_TEST_CASE(settings__peer_request_timeout__always__request_timeout_seconds)
 {
     settings instance{ system::chain::selection::mainnet };
     constexpr auto expected = 42u;
     instance.request_timeout_seconds = expected;
-    BC_REQUIRE(instance.request_timeout() == seconds(expected));
+    BC_REQUIRE(instance.peer_request_timeout() == seconds(expected));
 }
 
 // filters
@@ -1487,7 +1479,7 @@ BC_AUTO_TEST_CASE(settings__initialize__default__success_peer_identifier)
 {
     settings instance{ system::chain::selection::mainnet };
     BC_REQUIRE_EQUAL(instance.initialize(), error::success);
-    BC_REQUIRE_EQUAL(instance.peer.identifier, instance.identifier);
+    BC_REQUIRE_EQUAL(instance.p2ps.identifier, instance.identifier);
 }
 
 BC_AUTO_TEST_CASE(settings__initialize__portless_endpoints__network_port)
@@ -1545,11 +1537,11 @@ BC_AUTO_TEST_CASE(settings__peer_context__always__peer)
     BC_REQUIRE(std::holds_alternative<ref<const p2ps::context>>(instance.peer_context()));
 }
 
-BC_AUTO_TEST_CASE(settings__file__configured_path__hosts_cache)
+BC_AUTO_TEST_CASE(settings__hosts_file__configured_path__hosts_cache)
 {
     settings instance{ system::chain::selection::mainnet };
     instance.path = { TEST_DIRECTORY };
-    BC_REQUIRE_EQUAL(instance.file().filename(), "peers.cache");
+    BC_REQUIRE_EQUAL(instance.hosts_file().filename(), "peers.cache");
 }
 
 BC_AUTO_TEST_SUITE_END()
