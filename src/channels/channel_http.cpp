@@ -152,26 +152,18 @@ void channel_http::handle_receive(const code& ec, size_t LOG_ONLY(bytes),
 
     if (ec == error::upgrade)
     {
+        reading_ = false;
+
+        if (!admit(*request))
+            return;
+
         // Basic authorization is carried by the upgrade request headers.
         set_authorized(*request);
-        reading_ = false;
 
         // Refuse an unauthorized upgrade unless authorization is in-band.
         if (!authorized() && !in_band_)
         {
             unauthorized(*request);
-            return;
-        }
-
-        if (!is_allowed_host(*request, request->version()))
-        {
-            send_status(status::bad_request, error::bad_request);
-            return;
-        }
-
-        if (!is_allowed_origin(*request, request->version()))
-        {
-            send_status(status::forbidden, error::forbidden);
             return;
         }
 
@@ -211,11 +203,17 @@ void channel_http::handle_receive(const code& ec, size_t LOG_ONLY(bytes),
 
     LOGX(log_message(*request, bytes));
 
+    reading_ = false;
+
     // Websocket and downgraded requests are synthesized (no headers).
     if (!websocket() && !downgraded())
-        set_authorized(*request);
+    {
+        if (!admit(*request))
+            return;
 
-    reading_ = false;
+        set_authorized(*request);
+    }
+
     dispatch(request);
 }
 
@@ -680,8 +678,35 @@ void channel_http::refuse(const code& ec, const request& request) NOEXCEPT
     close_gate();
 }
 
-// host/origin helpers
+// host/origin/target helpers
 // ----------------------------------------------------------------------------
+
+// private
+// Closes channel if refused.
+bool channel_http::admit(const request& request) NOEXCEPT
+{
+    BC_ASSERT(stranded());
+
+    if (!is_allowed_host(request, request.version()))
+    {
+        send_status(status::bad_request, error::bad_request);
+        return false;
+    }
+
+    if (!is_allowed_origin(request, request.version()))
+    {
+        send_status(status::forbidden, error::forbidden);
+        return false;
+    }
+
+    if (!is_allowed_target(request))
+    {
+        send_status(status::bad_request, error::bad_target);
+        return false;
+    }
+
+    return true;
+}
 
 bool channel_http::is_allowed_host(const fields& fields,
     size_t version) const NOEXCEPT
@@ -720,6 +745,13 @@ bool channel_http::is_allowed_origin(const fields& fields,
 
     return config::contains_origin(options_.origin_names(), origin,
         default_port());
+}
+
+bool channel_http::is_allowed_target(const request& request) const NOEXCEPT
+{
+    const auto& value = request.target();
+    return is_origin_form(value) ||
+        to_target(value, request.method()) == target::asterisk;
 }
 
 // private

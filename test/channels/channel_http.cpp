@@ -1657,14 +1657,106 @@ BC_FIXTURE_TEST_CASE(channel_http__resume__unauthorized_allowed_origin__allow_or
     BC_REQUIRE_EQUAL(http_await(stopped), error::unauthorized);
 }
 
-BC_FIXTURE_TEST_CASE(channel_http__resume__unauthorized_foreign_origin__no_allow_origin, credentialed_originated_channel_fixture)
+BC_FIXTURE_TEST_CASE(channel_http__resume__unauthorized_foreign_origin__forbidden, credentialed_originated_channel_fixture)
 {
     start(http_ok);
     send(http_foreign_get_request);
     const auto response = receive();
-    BC_REQUIRE_EQUAL(response.result_int(), 401u);
+    BC_REQUIRE_EQUAL(response.result_int(), 403u);
     BC_REQUIRE(!response.count(field::access_control_allow_origin));
-    BC_REQUIRE_EQUAL(http_await(stopped), error::unauthorized);
+    BC_REQUIRE_EQUAL(http_await(stopped), error::forbidden);
+}
+
+BC_FIXTURE_TEST_CASE(channel_http__resume__allowed_host_and_origin__dispatched, restricted_channel_fixture)
+{
+    start(http_ok);
+    send(http_originated_get_request);
+    BC_REQUIRE_EQUAL(receive().result_int(), 200u);
+}
+
+BC_FIXTURE_TEST_CASE(channel_http__resume__disallowed_host__bad_request, restricted_channel_fixture)
+{
+    start(http_ok);
+    send("GET /index HTTP/1.1\r\nHost: example.net\r\n\r\n");
+    BC_REQUIRE_EQUAL(receive().result_int(), 400u);
+    BC_REQUIRE_EQUAL(http_await(stopped), error::bad_request);
+}
+
+BC_FIXTURE_TEST_CASE(channel_http__resume__missing_host__bad_request, http_channel_fixture)
+{
+    start(http_ok);
+    send("GET /index HTTP/1.1\r\n\r\n");
+    BC_REQUIRE_EQUAL(receive().result_int(), 400u);
+    BC_REQUIRE_EQUAL(http_await(stopped), error::bad_request);
+}
+
+BC_FIXTURE_TEST_CASE(channel_http__resume__repeated_host__bad_request, restricted_channel_fixture)
+{
+    start(http_ok);
+    send("GET /index HTTP/1.1\r\nHost: example.com\r\nHost: example.com\r\n\r\n");
+    BC_REQUIRE_EQUAL(receive().result_int(), 400u);
+    BC_REQUIRE_EQUAL(http_await(stopped), error::bad_request);
+}
+
+BC_FIXTURE_TEST_CASE(channel_http__resume__disallowed_origin__forbidden, restricted_channel_fixture)
+{
+    start(http_ok);
+    send(http_foreign_get_request);
+    BC_REQUIRE_EQUAL(receive().result_int(), 403u);
+    BC_REQUIRE_EQUAL(http_await(stopped), error::forbidden);
+}
+
+BC_FIXTURE_TEST_CASE(channel_http__resume__allowed_preflight__dispatched, restricted_channel_fixture)
+{
+    start(http_ok);
+    send(http_preflight_request);
+    BC_REQUIRE_EQUAL(receive().result_int(), 200u);
+}
+
+BC_FIXTURE_TEST_CASE(channel_http__resume__preflight_disallowed_host__bad_request, restricted_channel_fixture)
+{
+    start(http_ok);
+    send("OPTIONS / HTTP/1.1\r\nHost: example.net\r\nOrigin: http://example.org\r\nAccess-Control-Request-Method: POST\r\n\r\n");
+    BC_REQUIRE_EQUAL(receive().result_int(), 400u);
+    BC_REQUIRE_EQUAL(http_await(stopped), error::bad_request);
+}
+
+BC_FIXTURE_TEST_CASE(channel_http__resume__preflight_disallowed_origin__forbidden, restricted_channel_fixture)
+{
+    start(http_ok);
+    send("OPTIONS / HTTP/1.1\r\nHost: example.com\r\nOrigin: http://example.net\r\nAccess-Control-Request-Method: POST\r\n\r\n");
+    BC_REQUIRE_EQUAL(receive().result_int(), 403u);
+    BC_REQUIRE_EQUAL(http_await(stopped), error::forbidden);
+}
+
+BC_FIXTURE_TEST_CASE(channel_http__resume__absolute_target__bad_target, http_channel_fixture)
+{
+    start(http_ok);
+    send("GET http://example.com/index HTTP/1.1\r\nHost: example.com\r\n\r\n");
+    BC_REQUIRE_EQUAL(receive().result_int(), 400u);
+    BC_REQUIRE_EQUAL(http_await(stopped), error::bad_target);
+}
+
+BC_FIXTURE_TEST_CASE(channel_http__resume__asterisk_target__bad_target, http_channel_fixture)
+{
+    start(http_ok);
+    send("GET * HTTP/1.1\r\nHost: example.com\r\n\r\n");
+    BC_REQUIRE_EQUAL(receive().result_int(), 400u);
+    BC_REQUIRE_EQUAL(http_await(stopped), error::bad_target);
+}
+
+BC_FIXTURE_TEST_CASE(channel_http__resume__options_asterisk_target__dispatched, http_channel_fixture)
+{
+    start(http_ok);
+    send("OPTIONS * HTTP/1.1\r\nHost: example.com\r\n\r\n");
+    BC_REQUIRE_EQUAL(receive().result_int(), 200u);
+}
+
+BC_FIXTURE_TEST_CASE(channel_http__resume__uncommon_method__dispatched, http_channel_fixture)
+{
+    start(http_ok);
+    send("PATCH /index HTTP/1.1\r\nHost: example.com\r\n\r\n");
+    BC_REQUIRE_EQUAL(receive().result_int(), 200u);
 }
 
 BC_FIXTURE_TEST_CASE(channel_http__resume__conflicting_content_length__bad_request_and_stopped, http_channel_fixture)
@@ -1826,6 +1918,14 @@ BC_FIXTURE_TEST_CASE(channel_http__resume__upgrade_disallowed_host__bad_request,
 }
 
 BC_FIXTURE_TEST_CASE(channel_http__resume__upgrade_disallowed_origin__forbidden, restricted_channel_fixture)
+{
+    start(http_ok);
+    send(http_upgrade("Host: example.com\r\nOrigin: http://example.net\r\n"));
+    BC_REQUIRE_EQUAL(receive().result_int(), 403u);
+    BC_REQUIRE_EQUAL(http_await(stopped), error::forbidden);
+}
+
+BC_FIXTURE_TEST_CASE(channel_http__resume__unauthorized_upgrade_disallowed_origin__forbidden, credentialed_originated_channel_fixture)
 {
     start(http_ok);
     send(http_upgrade("Host: example.com\r\nOrigin: http://example.net\r\n"));
