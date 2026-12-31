@@ -311,10 +311,11 @@ bool proxy::detected() const NOEXCEPT
     return socket_->detected();
 }
 
-code proxy::accept_websocket(http::flat_buffer& buffer,
-    const http::request& request, const std::string_view& protocol) NOEXCEPT
+void proxy::accept_websocket(http::flat_buffer& buffer,
+    const http::request& request, const std::string_view& protocol,
+    result_handler&& handler) NOEXCEPT
 {
-    return socket_->accept_websocket(buffer, request, protocol);
+    socket_->accept_websocket(buffer, request, protocol, std::move(handler));
 }
 
 uint64_t proxy::received() const NOEXCEPT

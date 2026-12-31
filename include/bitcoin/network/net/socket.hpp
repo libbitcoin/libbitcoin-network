@@ -143,9 +143,9 @@ public:
     /// -----------------------------------------------------------------------
 
     /// Accept websocket upgrade and any buffered frames (requires strand).
-    virtual code accept_websocket(http::flat_buffer& buffer,
-        const http::request& request,
-        const std::string_view& protocol={}) NOEXCEPT;
+    virtual void accept_websocket(http::flat_buffer& buffer,
+        const http::request& request, const std::string_view& protocol,
+        result_handler&& handler) NOEXCEPT;
 
     /// Read framed message from websocket, handler posted to socket strand.
     virtual void ws_read(http::flat_buffer& out,
@@ -637,6 +637,9 @@ private:
     void handle_ws_echo(const code& ec, size_t size,
         const ref<http::flat_buffer>& out,
         const count_handler& handler) NOEXCEPT;
+    void handle_accept_websocket(const code& ec, size_t size,
+        const system::chunk_ptr& out, const ref<http::flat_buffer>& buffer,
+        bool accepted, const result_handler& handler) NOEXCEPT;
 
     // wait
     void handle_watch(const code& ec,
