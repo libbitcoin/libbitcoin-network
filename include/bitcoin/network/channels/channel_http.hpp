@@ -118,6 +118,10 @@ public:
     virtual bool is_allowed_origin(const http::fields& fields,
         size_t version) const NOEXCEPT;
 
+    /// True if target is in origin form (or asterisk form for options).
+    virtual bool is_allowed_target(
+        const http::request& request) const NOEXCEPT;
+
     /// The http status of an unbatched json-rpc response.
     virtual http::status to_rpc_status(
         const rpc::response_t& model) const NOEXCEPT;
@@ -161,6 +165,7 @@ protected:
 
 private:
     bool registered(const std::string_view& name) const NOEXCEPT;
+    bool admit(const http::request& request) NOEXCEPT;
     http::request_ptr create_request() const NOEXCEPT;
     code to_fault(const rpc::request& body) const NOEXCEPT;
     void reject(const code& ec, const http::request& request) NOEXCEPT;
