@@ -786,7 +786,11 @@ struct websocket_fixture
             channel->read(buffer, http_request, [=, this](const code& ec, size_t) NOEXCEPT
             {
                 upgraded.set(ec);
-                accepted.set(channel->accept_websocket(buffer, http_request));
+                channel->accept_websocket(buffer, http_request, {},
+                    [=](const code& accept_ec) NOEXCEPT
+                    {
+                        accepted.set(accept_ec);
+                    });
             });
         });
 

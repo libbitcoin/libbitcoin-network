@@ -169,14 +169,10 @@ void channel_http::handle_receive(const code& ec, size_t LOG_ONLY(bytes),
 
         // Accept sends 101 and switches socket to ws framing.
         // Don't dispatch upgrade request, accept and restart.
-        auto& buffer = request_buffer();
-        if (const auto code = accept_websocket(buffer, *request, subprotocol()))
-        {
-            stop(code);
-            return;
-        }
-
-        receive();
+        reading_ = true;
+        accept_websocket(request_buffer(), *request, subprotocol(),
+            std::bind(&channel_http::handle_upgrade,
+                shared_from_base<channel_http>(), _1));
         return;
     }
 
@@ -215,6 +211,25 @@ void channel_http::handle_receive(const code& ec, size_t LOG_ONLY(bytes),
     }
 
     dispatch(request);
+}
+
+// private
+void channel_http::handle_upgrade(const code& ec) NOEXCEPT
+{
+    BC_ASSERT(stranded());
+
+    if (stopped())
+        return;
+
+    reading_ = false;
+
+    if (ec)
+    {
+        stop(ec);
+        return;
+    }
+
+    receive();
 }
 
 // Wrap the http request as a tagged verb request and dispatch by type.

@@ -37,6 +37,14 @@ static code http_await(const http_promise& promise) NOEXCEPT
     return future.get();
 }
 
+static result_handler http_result(const http_promise& promise) NOEXCEPT
+{
+    return [=](const code& ec) NOEXCEPT
+    {
+        promise->set_value(ec);
+    };
+}
+
 static count_handler http_complete(const http_promise& promise) NOEXCEPT
 {
     return [=](const code& ec, size_t) NOEXCEPT
@@ -237,7 +245,7 @@ struct http_loopback_fixture
         const auto accepted = http_make_promise();
         server->http_read(*buffer, *request, [=](const code&, size_t) NOEXCEPT
         {
-            accepted->set_value(socket->accept_websocket(*buffer, *request));
+            socket->accept_websocket(*buffer, *request, {}, http_result(accepted));
         });
 
         websocket_ = std::make_unique<ws::client<io::socket>>(client);
@@ -636,7 +644,7 @@ BC_FIXTURE_TEST_CASE(socket__accept_websocket__missing_key__operation_failed_bad
     server->http_read(*buffer, *request, [=](const code& ec, size_t) NOEXCEPT
     {
         read->set_value(ec);
-        accepted->set_value(socket->accept_websocket(*buffer, *request));
+        socket->accept_websocket(*buffer, *request, {}, http_result(accepted));
     });
 
     send(http_keyless_upgrade_request);
@@ -654,7 +662,7 @@ BC_FIXTURE_TEST_CASE(socket__accept_websocket__missing_key__tcp_write_success, h
     const auto accepted = http_make_promise();
     server->http_read(*buffer, *request, [=](const code&, size_t) NOEXCEPT
     {
-        accepted->set_value(socket->accept_websocket(*buffer, *request));
+        socket->accept_websocket(*buffer, *request, {}, http_result(accepted));
     });
 
     send(http_keyless_upgrade_request);
@@ -666,6 +674,30 @@ BC_FIXTURE_TEST_CASE(socket__accept_websocket__missing_key__tcp_write_success, h
     server->tcp_write({ text.data(), text.size() }, http_complete(written));
     BC_REQUIRE_EQUAL(http_await(written), error::success);
     BC_REQUIRE_EQUAL(receive().result_int(), 200u);
+}
+
+BC_FIXTURE_TEST_CASE(socket__accept_websocket__unread_response__strand_available, http_loopback_fixture)
+{
+    const auto socket = server;
+    const auto buffer = std::make_shared<http::flat_buffer>();
+    const auto request = std::make_shared<http::request>();
+    const auto written = http_make_promise();
+    const auto accepted = http_make_promise();
+    const auto available = http_make_promise();
+
+    const std::string response(64'000'000, 'x');
+    server->tcp_write({ response.data(), response.size() }, http_complete(written));
+    io::post(server->strand(), [=]() NOEXCEPT
+    {
+        socket->accept_websocket(*buffer, *request, {}, http_result(accepted));
+        io::post(socket->strand(), [=]() NOEXCEPT { available->set_value(error::success); });
+    });
+
+    BC_REQUIRE_EQUAL(http_await(available), error::success);
+    server->stop();
+    http_await(written);
+    BC_REQUIRE(http_await(accepted));
+    BC_REQUIRE(!server->websocket());
 }
 
 BC_AUTO_TEST_SUITE_END()

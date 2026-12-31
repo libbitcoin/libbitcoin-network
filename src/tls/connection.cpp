@@ -316,8 +316,10 @@ bool connection::handle_content(uint8_t type, const span& content) NOEXCEPT
             if (!is_established())
                 return fail(alert::unexpected_message);
 
-            application_.insert(application_.cend(), content.begin(),
-                content.end());
+            if (!close_sent_)
+                application_.insert(application_.cend(), content.begin(),
+                    content.end());
+
             return true;
         }
         default:

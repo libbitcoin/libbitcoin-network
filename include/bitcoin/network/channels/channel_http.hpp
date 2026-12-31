@@ -179,6 +179,7 @@ private:
     std::string log_message(const http::request& request,
         size_t bytes) const NOEXCEPT;
     void handle_authorization(const code& ec) NOEXCEPT;
+    void handle_upgrade(const code& ec) NOEXCEPT;
 
     // These are thread safe.
     const options_t& options_;

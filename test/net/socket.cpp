@@ -469,11 +469,15 @@ BC_AUTO_TEST_CASE(socket__body_write__websocket_multiple_chunks__single_message)
                 {
                     // The upgrade request is published, accept sends the 101.
                     upgrade_result->set_value(read_ec);
-                    switch_result->set_value(server->accept_websocket(*buffer, *request));
-                    server->body_write(std::move(*response),
-                        [=](const code& write_ec, size_t) NOEXCEPT
+                    server->accept_websocket(*buffer, *request, {},
+                        [=](const code& switch_ec) NOEXCEPT
                         {
-                            write_result->set_value(write_ec);
+                            switch_result->set_value(switch_ec);
+                            server->body_write(std::move(*response),
+                                [=](const code& write_ec, size_t) NOEXCEPT
+                                {
+                                    write_result->set_value(write_ec);
+                                });
                         });
                 });
         });
@@ -885,12 +889,15 @@ BC_FIXTURE_TEST_CASE(socket__rpc_read__websocket_complete_message__success, acce
     const auto request = std::make_shared<rpc::request>();
     const awaiter<code> upgraded{};
     const awaiter<code> read{};
-    instance->http_read(*buffer, *upgrade, [=](const code& upgrade_ec, size_t) NOEXCEPT
+    instance->http_read(*buffer, *upgrade, [=](const code&, size_t) NOEXCEPT
     {
-        upgraded.set(upgrade_ec == error::upgrade ? instance->accept_websocket(*buffer, *upgrade) : upgrade_ec);
-        instance->rpc_read(*buffer, *request, [=](const code& read_ec, size_t) NOEXCEPT
+        instance->accept_websocket(*buffer, *upgrade, {}, [=](const code& upgrade_ec) NOEXCEPT
         {
-            read.set(read_ec);
+            upgraded.set(upgrade_ec);
+            instance->rpc_read(*buffer, *request, [=](const code& read_ec, size_t) NOEXCEPT
+            {
+                read.set(read_ec);
+            });
         });
     });
 
@@ -918,12 +925,15 @@ BC_FIXTURE_TEST_CASE(socket__rpc_read__websocket_incomplete_message__incomplete,
     const auto request = std::make_shared<rpc::request>();
     const awaiter<code> upgraded{};
     const awaiter<code> read{};
-    instance->http_read(*buffer, *upgrade, [=](const code& upgrade_ec, size_t) NOEXCEPT
+    instance->http_read(*buffer, *upgrade, [=](const code&, size_t) NOEXCEPT
     {
-        upgraded.set(upgrade_ec == error::upgrade ? instance->accept_websocket(*buffer, *upgrade) : upgrade_ec);
-        instance->rpc_read(*buffer, *request, [=](const code& read_ec, size_t) NOEXCEPT
+        instance->accept_websocket(*buffer, *upgrade, {}, [=](const code& upgrade_ec) NOEXCEPT
         {
-            read.set(read_ec);
+            upgraded.set(upgrade_ec);
+            instance->rpc_read(*buffer, *request, [=](const code& read_ec, size_t) NOEXCEPT
+            {
+                read.set(read_ec);
+            });
         });
     });
 

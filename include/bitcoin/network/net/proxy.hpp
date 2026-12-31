@@ -139,9 +139,9 @@ protected:
         size_t maximum_backlog) NOEXCEPT;
 
     /// Accept websocket upgrade and any buffered frames (requires strand).
-    code accept_websocket(http::flat_buffer& buffer,
-        const http::request& request,
-        const std::string_view& protocol={}) NOEXCEPT;
+    void accept_websocket(http::flat_buffer& buffer,
+        const http::request& request, const std::string_view& protocol,
+        result_handler&& handler) NOEXCEPT;
 
     /// Stranded event, allows timer reset.
     virtual void reading() NOEXCEPT;

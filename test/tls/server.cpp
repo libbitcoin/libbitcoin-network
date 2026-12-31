@@ -416,6 +416,25 @@ BC_AUTO_TEST_CASE(tls_server__close__both_sides__closed)
     BC_REQUIRE(!server.write(to_chunk("late")));
 }
 
+BC_AUTO_TEST_CASE(tls_server__receive__application_data_after_close__discarded)
+{
+    const server_setup setup{};
+    tls::server server{ setup.context };
+    const client_setup config{};
+    tls::client client{ config.context };
+    exchange(client, server);
+
+    const auto request = to_chunk("early");
+    BC_REQUIRE(client.write(request));
+    exchange(client, server);
+    server.close();
+    exchange(client, server);
+    BC_REQUIRE(client.write(to_chunk("late")));
+    exchange(client, server);
+    BC_REQUIRE(!server.is_failed());
+    BC_REQUIRE_EQUAL(read_all(server), request);
+}
+
 // failures
 
 BC_AUTO_TEST_CASE(tls_server__receive__application_data_before_handshake__unexpected_message)

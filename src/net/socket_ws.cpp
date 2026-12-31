@@ -75,40 +75,62 @@ void socket::do_ws_write(const io::const_buffer& in, bool binary,
 // WS (upgrade).
 // ----------------------------------------------------------------------------
 
-// The response is written before the upgrade (or refusal) is returned.
-code socket::accept_websocket(http::flat_buffer& buffer,
-    const http::request& request, const std::string_view& protocol) NOEXCEPT
+void socket::accept_websocket(http::flat_buffer& buffer,
+    const http::request& request, const std::string_view& protocol,
+    result_handler&& handler) NOEXCEPT
 {
     BC_ASSERT(stranded());
     BC_ASSERT(!websocket());
 
     ws::response response{};
-    const auto ec = ws::accept(response, request.base(), protocol);
+    const auto refused = ws::accept(response, request.base(), protocol);
 
     http::serializer<false, http::string_body> serializer{ response };
-    data_chunk bytes{};
-    code error{};
-    while (!serializer.is_done() && !error)
-        for (const auto& part: serializer.next(error))
-            bytes.insert(bytes.end(), pointer_cast<const uint8_t>(
+    const auto out = to_shared<data_chunk>();
+    code ec{};
+    while (!serializer.is_done() && !ec)
+        for (const auto& part: serializer.next(ec))
+            out->insert(out->end(), pointer_cast<const uint8_t>(
                 part.data()), std::next(pointer_cast<const uint8_t>(
                     part.data()), part.size()));
 
-    VARIANT_DISPATCH_FUNCTION(io::write, get_tcp(),
-        io::buffer(bytes), error);
+    const io::const_buffer data{ out->data(), out->size() };
+    const auto accepted = !ec && !refused;
 
-    if (error || ec)
-        return error::operation_failed;
+    transmit({ &data, one }, false,
+        std::bind(&socket::handle_accept_websocket,
+            shared_from_this(), _1, _2, out, std::ref(buffer), accepted,
+            std::move(handler)));
+}
+
+// private
+void socket::handle_accept_websocket(const code& ec, size_t,
+    const chunk_ptr&, const ref<http::flat_buffer>& buffer, bool accepted,
+    const result_handler& handler) NOEXCEPT
+{
+    BC_ASSERT(stranded());
+
+    if (ec == error::operation_canceled)
+    {
+        handler(error::channel_stopped);
+        return;
+    }
+
+    if (ec || !accepted)
+    {
+        handler(error::operation_failed);
+        return;
+    }
 
     ws_reader_.emplace(maximum_, true);
     ws_input_.clear();
-    const auto frames = buffer.cdata();
+    const auto frames = buffer.get().cdata();
     ws_input_.append({ &frames, one });
-    buffer.clear();
+    buffer.get().clear();
     ws_continuing_ = false;
     ws_closing_ = false;
     websocket_.store(true);
-    return error::success;
+    handler(error::success);
 }
 
 // WS (framing).
