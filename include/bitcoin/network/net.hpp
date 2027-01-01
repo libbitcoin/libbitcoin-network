@@ -143,7 +143,7 @@ public:
     /// Resume all P2P connection.
     virtual bool resume() NOEXCEPT;
 
-    /// Stop all service connections (not resumable).
+    /// Stop sessions attached as services (not resumable).
     virtual void stop_services(const code& ec) NOEXCEPT;
 
     /// Properties.
@@ -259,18 +259,14 @@ public:
     }
 
 protected:
-    /// Attach session to network, caller must start (requires strand).
+    /// Attach session until close, caller must start (requires strand).
     template <class Session, class Network, typename... Args>
     typename Session::ptr attach(Network& net, Args&&... args) NOEXCEPT
     {
         BC_ASSERT_MSG(stranded(), "subscribe_close");
         const auto id = create_key();
-
-        // Sessions are attached after network start.
-        BC_PUSH_WARNING(NO_THROW_IN_NOEXCEPT)
-        auto session = std::make_shared<Session>(net, id,
+        const auto session = create_session<Session>(net, id,
             std::forward<Args>(args)...);
-        BC_POP_WARNING()
 
         // Session lifetime is ensured by the network stop subscriber.
         subscribe_close([=](const code&) NOEXCEPT
@@ -282,18 +278,26 @@ protected:
         return session;
     }
 
-    /// Attach service session to network, caller must start (requires strand).
+    /// Attach session until stop_services or close, caller must start
+    /// (requires strand).
     template <class Session, class Network, typename... Args>
     typename Session::ptr attach_service(Network& net, Args&&... args) NOEXCEPT
     {
         BC_ASSERT_MSG(stranded(), "subscribe_service");
-        const auto session = attach<Session>(net, std::forward<Args>(args)...);
+        const auto id = create_key();
+        const auto session = create_session<Session>(net, id,
+            std::forward<Args>(args)...);
 
-        subscribe_service([=](const code&) NOEXCEPT
+        // If services are already stopped, the stop must follow caller start.
+        subscribe_service([=, this](const code& ec) NOEXCEPT
         {
-            session->stop();
+            if (ec == error::subscriber_stopped)
+                io::post(strand_, [=]() NOEXCEPT { session->stop(); });
+            else
+                session->stop();
+
             return false;
-        }, create_key());
+        }, id);
 
         return session;
     }
@@ -360,6 +364,16 @@ protected:
     virtual session_outbound::ptr attach_outbound_session() NOEXCEPT;
 
 private:
+    // Sessions are attached after network start.
+    template <class Session, class Network, typename... Args>
+    typename Session::ptr create_session(Network& net, object_key id,
+        Args&&... args) NOEXCEPT
+    {
+        BC_PUSH_WARNING(NO_THROW_IN_NOEXCEPT)
+        return std::make_shared<Session>(net, id, std::forward<Args>(args)...);
+        BC_POP_WARNING()
+    }
+
     // Broadcasts.
     template <class Message>
     void do_broadcast(const typename Message::cptr& message,

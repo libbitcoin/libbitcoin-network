@@ -746,6 +746,12 @@ public:
     {
         return net::attach_service<Session>(*this);
     }
+
+    template <class Session>
+    typename Session::ptr attach_stranded() NOEXCEPT
+    {
+        return net::attach<Session>(*this);
+    }
 };
 
 class mock_service_session
@@ -754,6 +760,8 @@ class mock_service_session
 public:
     typedef std::shared_ptr<mock_service_session> ptr;
     using session_manual::session_manual;
+    using session_manual::stopped;
+    using session_manual::unsubscribe_close;
 
     void stop() NOEXCEPT override
     {
@@ -1091,13 +1099,83 @@ BC_AUTO_TEST_CASE(net__stop_services__attached_service__stopped_once)
 
     const auto session = on_strand(net, [&]() NOEXCEPT { return net.attach_service_stranded<mock_service_session>(); });
     BC_REQUIRE_EQUAL(on_strand(net, [&]() NOEXCEPT { return net.service_subscriber_count(); }), 1u);
-    BC_REQUIRE_EQUAL(on_strand(net, [&]() NOEXCEPT { return net.stop_subscriber_count(); }), 1u);
+    BC_REQUIRE_EQUAL(on_strand(net, [&]() NOEXCEPT { return net.stop_subscriber_count(); }), 0u);
 
     net.stop_services(error::service_stopped);
     BC_REQUIRE_EQUAL(on_strand(net, [&]() NOEXCEPT { return net.service_subscriber_count(); }), 0u);
     BC_REQUIRE_EQUAL(on_strand(net, [&]() NOEXCEPT { return session->stops; }), 1u);
     net.close();
-    BC_REQUIRE_EQUAL(session->stops, 2u);
+    BC_REQUIRE_EQUAL(session->stops, 1u);
+}
+
+BC_AUTO_TEST_CASE(net__stop_services__attached_session__not_stopped)
+{
+    const logger log{};
+    const settings set(test::network_settings());
+    net_accessor net(set, log);
+
+    const auto session = on_strand(net, [&]() NOEXCEPT { return net.attach_stranded<mock_service_session>(); });
+    net.stop_services(error::service_stopped);
+    BC_REQUIRE_EQUAL(on_strand(net, [&]() NOEXCEPT { return session->stops; }), 0u);
+    net.close();
+    BC_REQUIRE_EQUAL(session->stops, 1u);
+}
+
+BC_AUTO_TEST_CASE(net__stop_services__service_acceptor__not_suspended)
+{
+    const logger log{};
+    const settings set(test::network_settings());
+    net_accessor net(set, log);
+
+    net.stop_services(error::service_stopped);
+    const auto acceptor = on_strand(net, [&]() NOEXCEPT { return net.create_service({}); });
+
+    std::promise<code> promise{};
+    const auto started = on_strand(net, [&]() NOEXCEPT
+    {
+        const auto ec = acceptor->start(config::authority{ system::ip::ipv4::loopback(), 0 });
+        acceptor->accept([&](const code& ec, const socket::ptr&) NOEXCEPT { promise.set_value(ec); });
+        acceptor->stop();
+        return ec;
+    });
+
+    const auto accepted = promise.get_future().get();
+    net.close();
+    BC_REQUIRE_EQUAL(started, error::success);
+    BC_REQUIRE_EQUAL(accepted, error::operation_canceled);
+}
+
+BC_AUTO_TEST_CASE(net__attach_service__services_stopped__started_session_stopped)
+{
+    const logger log{};
+    const settings set(test::network_settings());
+    net_accessor net(set, log);
+    net.stop_services(error::service_stopped);
+
+    std::promise<code> promise{};
+    const auto session = on_strand(net, [&]() NOEXCEPT
+    {
+        const auto service = net.attach_service_stranded<mock_service_session>();
+        service->start([&](const code& ec) NOEXCEPT { promise.set_value(ec); });
+        return service;
+    });
+
+    const auto started = promise.get_future().get();
+    const auto stopped = on_strand(net, [&]() NOEXCEPT { return session->stopped(); });
+    net.close();
+    BC_REQUIRE_EQUAL(started, error::success);
+    BC_REQUIRE(stopped);
+}
+
+BC_AUTO_TEST_CASE(net__unsubscribe_close__attached_service__unsubscribed)
+{
+    const logger log{};
+    const settings set(test::network_settings());
+    net_accessor net(set, log);
+
+    const auto session = on_strand(net, [&]() NOEXCEPT { return net.attach_service_stranded<mock_service_session>(); });
+    session->unsubscribe_close();
+    BC_REQUIRE_EQUAL(on_strand(net, [&]() NOEXCEPT { return net.service_subscriber_count(); }), 0u);
 }
 
 BC_AUTO_TEST_CASE(net__subscribe_close__stranded__subscribed_then_stopped)

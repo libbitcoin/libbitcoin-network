@@ -367,7 +367,6 @@ void net::stop_services(const code& ec) NOEXCEPT
 void net::do_stop_services(const code& ec) NOEXCEPT
 {
     BC_ASSERT(stranded());
-    suspend_services();
     service_subscriber_.stop(ec);
 }
 
@@ -534,7 +533,8 @@ void net::unsubscribe_close(object_key key) NOEXCEPT
 void net::do_unsubscribe_close(object_key key) NOEXCEPT
 {
     BC_ASSERT(stranded());
-    stop_subscriber_.notify_one(key, error::desubscribed);
+    if (!stop_subscriber_.notify_one(key, error::desubscribed))
+        service_subscriber_.notify_one(key, error::desubscribed);
 }
 
 // Broadcasts.
