@@ -589,6 +589,7 @@ static uint32_t identifier_from_context(chain::selection context) NOEXCEPT
         case chain::selection::regtest:  return 3669344250;
         case chain::selection::signet:   return 1087308554;
         case chain::selection::testnet5: return 1163282758;
+        case chain::selection::litecoin: return 3686187259;
         default: return 0;
     }
 }

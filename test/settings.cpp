@@ -160,6 +160,22 @@ BC_AUTO_TEST_CASE(settings__construct__testnet5__expected)
     BC_REQUIRE_EQUAL(instance.inbound.bind_port, 18353u);
 }
 
+BC_AUTO_TEST_CASE(settings__construct__litecoin__expected)
+{
+    settings instance{ selection::litecoin };
+    BC_REQUIRE(instance.network == selection::litecoin);
+    BC_REQUIRE_EQUAL(instance.identifier, 3686187259u);
+    BC_REQUIRE_EQUAL(instance.outbound.seeds.size(), 2u);
+    BC_REQUIRE_EQUAL(instance.outbound.seeds.front().port(), 9333u);
+    BC_REQUIRE_EQUAL(instance.outbound.connections, 100u);
+    BC_REQUIRE_EQUAL(instance.outbound.connect_batch_size, 5u);
+    BC_REQUIRE_EQUAL(instance.outbound.host_pool_capacity, 10000u);
+    BC_REQUIRE_EQUAL(instance.inbound.connections, 200u);
+    BC_REQUIRE_EQUAL(instance.inbound.binds.size(), 1u);
+    BC_REQUIRE_EQUAL(instance.inbound.binds.front().port(), 9333u);
+    BC_REQUIRE_EQUAL(instance.inbound.bind_port, 9333u);
+}
+
 // helpers
 
 BC_AUTO_TEST_CASE(settings__retry_timeout__always__between_zero_and_retry_timeout_seconds)

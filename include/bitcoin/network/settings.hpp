@@ -428,6 +428,14 @@ struct BCT_API settings
                     seeds.emplace_back("seed.signet.achownodes.xyz", 38333_u16);
                     break;
                 }
+                case system::chain::selection::litecoin:
+                {
+                    seeds.reserve(2);
+                    seeds.emplace_back("seed-a.litecoin.loshan.co.uk",
+                        9333_u16);
+                    seeds.emplace_back("dnsseed.thrasher.io", 9333_u16);
+                    break;
+                }
                 case system::chain::selection::regtest:
                 {
                     connections = 0;
@@ -488,6 +496,11 @@ struct BCT_API settings
                 case system::chain::selection::signet:
                 {
                     bind_port = 38333_u16;
+                    break;
+                }
+                case system::chain::selection::litecoin:
+                {
+                    bind_port = 9333_u16;
                     break;
                 }
                 default: break;
